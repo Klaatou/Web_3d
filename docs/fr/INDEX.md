@@ -22,6 +22,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | convertir un dossier d'OAR en site web, une région après l'autre | `CONVERTIR_OARS.md` |
 | corriger la mer d'une région déjà publiée | `PROCEDURES_SIMPLES.md` § 12 ; `MANUEL.md` § 3.13 |
 | alléger les textures d'une région | `PROCEDURES_SIMPLES.md` § 13 ; `MANUEL.md` § 3.12 |
+| refaire l'aperçu, la vue de loin, des régions en tuiles sans les reconvertir (`--overview-site`) | `PROCEDURES_SIMPLES.md` § 5 ; `MANUEL.md` § 4.1.6 |
 | connaître la liste des types de zones, les sortes de zones qu'on peut poser pour faire ou créer ma région | `MANUEL.md` § 5 |
 | poser des zones (arrivées, portails, panneaux, images) | `GUIDE.md` § 2 ; `MANUEL.md` § 5 ; `PROCEDURES.md` § 5 |
 | mettre, poser ou ajouter une radio, une webradio dans une région (clé `radio`, titre du morceau) | `PROCEDURES_SIMPLES.md` § 14 (pas à pas) ; `MANUEL.md` § 5.19 et § 10.25 |
@@ -30,6 +31,9 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | piloter les lumières, les sons et les morceaux depuis une fenêtre du PC (régie) | `TUTO_DJ.md` § 7.3 |
 | animer une région en DJ (démarrage rapide, commandes, scènes, syntaxes de zones, listes avec les scripts, régie) : tutoriel pour le DJ et aide-mémoire du créateur | `TUTO_DJ.md` |
 | changer en direct la couleur, la force ou le mouvement d'un projecteur, pour tout le monde | `TUTO_DJ.md` § 3.1 ; `MANUEL.md` § 5.25 |
+| préparer un spectacle de lumières : grouper les projecteurs, garder couleur, force et balayage dans une scène du DJ | `PROCEDURES_SIMPLES.md` § 19 ; `TUTO_DJ.md` § 5.6 |
+| ajouter depuis la fenêtre DJ un projecteur, une musique, une radio ou un écran vidéo | `TUTO_DJ.md` § 3 ; `MANUEL.md` § 7.77 |
+| allumer plus de huit projecteurs à la fois, ou moins si la page est lente (clé `maxSpots`, « Projecteurs ensemble ») | `MANUEL.md` § 5.25 ; `REFERENCE_JSON.md` § 11.3 |
 | mettre, poser ou ajouter un écran vidéo, une vidéo sur un mur (clé `video`, liste de vidéos) | `PROCEDURES_SIMPLES.md` § 17 ; `MANUEL.md` § 5.21 |
 | faire défiler les images d'un dossier sur un tableau, pour tous en même temps (clés `imageFolder`, `every`, `fade`, `shuffle`) | `MANUEL.md` § 5.24 |
 | poser un petit modèle `.glb` à part (clé `model`, solide, `--model-lazy`) | `PROCEDURES_SIMPLES.md` § 18 ; `MANUEL.md` § 5.23 |
@@ -53,6 +57,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | rendre une région privée, avec un mot de passe à l'entrée, et le changer | `PROCEDURES_SIMPLES.md` § 37 ; `MANUEL.md` § 7.78 |
 | poser, mettre, ajouter ou importer un objet, un meuble, un GLB dans une région (tout visiteur, sauf interdiction) | `PROCEDURES_SIMPLES.md` § 35 ; `MANUEL.md` § 7.72 |
 | effacer, rendre fantôme, restaurer un objet | `MANUEL.md` § 7.72 ; `PROCEDURES.md` § 14 |
+| retrouver un objet modifié, déplacé ou effacé, aller le voir (liste **Modifiés**, bouton **Voir**) | `MANUEL.md` § 7.74 |
 | exporter un objet, une tuile ou la région corrigée, et remplacer le GLB | `MANUEL.md` § 7.73 ; `PROCEDURES.md` § 14 |
 | être reconnu créateur (`Creator`, clé du salon), retirer le bouton Exporter (`noExport`) | `MANUEL.md` § 7.72 ; `REFERENCE_JSON.md` § 11.3 |
 | voir un objet déplacé, déjà pris | `MANUEL.md` § 10.31 |

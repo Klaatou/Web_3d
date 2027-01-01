@@ -2383,7 +2383,7 @@
   "viewer.zf.light.loop.pingpong": "Aller-retour",
   "viewer.zf.light.loop.cycle": "Boucle (retour au premier point)",
   "viewer.zf.light.group": "Groupe (allumé et éteint d'un coup par le DJ ; minuscules, chiffres, - et _ ; vide = aucun)",
-  "viewer.zf.light.note": "Le cône jaune est le faisceau, de la longueur de la portée : hors du cône, rien n'est éclairé, même si le point visé (losange) est plus loin. Quatre projecteurs au plus s'allument : les plus proches du visiteur. Pour que la lumière se voie, baissez la lumière ambiante (réglage ambient).",
+  "viewer.zf.light.note": "Le cône jaune est le faisceau, de la longueur de la portée : hors du cône, rien n'est éclairé, même si le point visé (losange) est plus loin. Huit projecteurs s'allument à la fois, les plus proches du visiteur (clé maxSpots, et Réglages). Pour que la lumière se voie, baissez la lumière ambiante (réglage ambient).",
   "viewer.zone.t.model": "Modèle 3D (fichier .glb posé à part)",
   "viewer.zf.model": "Fichier du modèle (.glb)",
   "viewer.zf.model.dirbtn": "Choisir le dossier de la région (aperçu du modèle)",

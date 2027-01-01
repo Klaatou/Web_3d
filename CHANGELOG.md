@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 01/01/2027: 1.17.29 - Documents up to date
+- Asked by Klaatou. **Simple procedures**: light show redone (§ 19), overview of the tiled regions (§ 5). **Index**: six more lines, which the assistant and Orbia use to search.
+- **Manual**: rebuilt overview and its images (§ 4.1.6), PBR objects (§ 7.73), Orbia's ball (§ 10.33), appendix of batches 1.17.2 to 1.17.28 (§ 13).
+- **Viewer, fixed**: the form of a spotlight still said "four at most", in the five languages.
+- README and overview document: at the next release.
+
 ### 01/01/2027: 1.17.28 - The home-page assistant follows the conversation
 - Remark by Klaatou: why do the home-page assistant and Orbia not behave the same? The program is the same, but 1.17.24 had kept two things for Orbia. They now hold for both, with the same code.
 - **Follow-up questions**: "give me the link", "and who made it?" are about the previous answer.

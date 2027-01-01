@@ -3246,7 +3246,7 @@
  "viewer.zf.light.loop.pingpong": "Andata e ritorno",
  "viewer.zf.light.loop.cycle": "Ciclo (ritorno al primo punto)",
  "viewer.zf.light.group": "Gruppo (acceso e spento in una volta dal DJ; minuscole, cifre, - e _; vuoto = nessuno)",
- "viewer.zf.light.note": "Il cono giallo è il fascio, lungo quanto la portata: fuori dal cono non viene illuminato nulla, anche se il punto mirato (rombo) è più lontano. Si accendono al massimo quattro proiettori: i più vicini al visitatore. Perché la luce si veda, abbassa la luce ambiente (impostazione ambient).",
+ "viewer.zf.light.note": "Il cono giallo è il fascio, lungo quanto la portata: fuori dal cono non viene illuminato nulla, anche se il punto mirato (rombo) è più lontano. Si accendono otto proiettori insieme, i più vicini al visitatore (chiave maxSpots, e Impostazioni). Perché la luce si veda, abbassa la luce ambiente (impostazione ambient).",
  "viewer.row.oarlight": "Luci OpenSim: intensità iniziale (da 0 a 3) — --oar-light",
  "viewer.row.ambient": "Illuminazione di base della regione (da 0 a 1) — --ambient",
  "page.btn.zones": "Zone",

@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 01/01/2027 : 1.17.29 - Documents à jour
+- Demandé par Klaatou. **Procédures simples** : spectacle de lumières refait (§ 19), aperçu des régions en tuiles (§ 5). **Index** : six lignes de plus, dont l'assistant et Orbia se servent pour chercher.
+- **Manuel** : vue d'ensemble refaite et ses images (§ 4.1.6), objets PBR (§ 7.73), boule d'Orbia (§ 10.33), annexe des lots 1.17.2 à 1.17.28 (§ 13).
+- **Viewer, corrigé** : la fiche d'un projecteur disait encore « quatre au plus », dans les cinq langues.
+- README et vue d'ensemble : à la prochaine publication.
+
 ### 01/01/2027 : 1.17.28 - L'assistant de l'accueil suit la conversation
 - Remarque de Klaatou : pourquoi l'assistant de la page d'accueil et Orbia ne font-ils pas pareil ? Le programme est le même, mais la 1.17.24 avait réservé deux choses à Orbia. Elles valent maintenant pour les deux, avec le même code.
 - **Questions de suite** : « donne-moi le lien », « et qui l'a faite ? » portent sur la réponse précédente.

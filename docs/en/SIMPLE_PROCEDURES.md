@@ -70,6 +70,16 @@ cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2tiles.py --compress-site
 
 Add `--dry-run` to look without changing anything, `--only "^NOM$"` for a single region. The uncompressed originals are not kept. Details: `CONVERT_OARS.md` § 11.
 
+### Rebuild the overview of the tiled regions
+
+The overview is what one sees far away and in the global view. For a region converted before 30/12/2026, rebuilding it gives it the foliage, the right colors and the images of the fronts, without converting again (`gltfpack` and Pillow required). First copy the new `index.html` to the site, then:
+
+```powershell
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2tiles.py --overview-site "P:\_OpenSim\SL&OS\Web_3d\Sites"
+```
+
+`--dry-run` and `--only "^NOM$"` work as above. The command can be stopped and run again: an overview already rebuilt is skipped. Details: `MANUAL.md` § 4.1.6.
+
 ## 6. Extract objects from a region (buildings, furniture...)
 
 The script `extraire_batiments.py` (in `web_3d\dist`) outputs one GLB per object group of the OAR, recentred, with a `.json` that keeps its original position. Its name comes from the buildings of a big OAR of houses it was written for, but **it is an object extraction**: a group can be a house, a piece of furniture, a tree, a vehicle. In its messages and files, "building" reads "object". It reads the OAR and the GLB made by `oar2glb.py`; the first reading is long, later ones come from a cache.
@@ -361,13 +371,20 @@ If you give `--zones-only` **another** zones file (a full list that you keep els
 
 ## 19. Run a show with buttons (DJ scenes)
 
-To turn several spotlights on or off at once, or to chain music and lights with a single click, without typing anything during the show.
+To change all the lights with a click (on, off, color, strength, movement), or to chain music and lights, without typing anything during the show.
 
-1. Give the same `group` key to the spotlights that go together ("Group" field of their sheet in the viewer, or `"group": "plateau"` in `NOM.zones.json`).
-2. For the lights, in the page: **Menu**, **Zones**, **DJ scenes…**, tick what must be lit, give a name, **Save as a scene**, then **Save**. For music and waits, write the scenes by hand in `NOM.scenes.json`, next to `NOM.zones.json`: a scene has a `name` and a list `do` of commands, for example `"light @plateau off"`.
-3. Copy the two files to your site, reload the page and open the **DJ** window: each scene has its **▶ Play** button.
+1. **Place the spotlights**, if the region has none: **DJ** window, **Add for the DJ**, **+ Spotlight**. Adjust with the arrows, then **Save** (§ 36).
+2. **Group them**: in the form of those that go together (**Settings…**), the same word in **Group**, for example `plateau`.
+3. **Set the lights**: **DJ** window, **Set** button of a spotlight or of a group. Color (a name or the palette), strength, sweep.
+4. **Make a scene of it**: **Menu**, **Zones**, **DJ scenes…**. Tick what must be lit, leave the **With color, strength and sweep** box ticked, give a name, **Save as a scene**. Do 3 and 4 again for each mood, then **Save**.
+5. **For music and waits**, write the scenes by hand in `NOM.scenes.json`, next to `NOM.zones.json`: a scene has a `name` and a list `do` of commands, for example `"light @plateau off"` or `"light @plateau color red strength 200"`.
+6. Copy the two files to your site, reload the page and open the **DJ** window: each scene has its **▶ Play** button.
 
-A complete example to copy: `DJ_TUTORIAL.md`, "Quick start". The presence server must be 1.15.70 or later.
+**A scene does not light everything?** Each visitor sees eight spotlights at a time, the nearest to him. For a hall with more: `"maxSpots": 12` in `NOM.config.json` (16 at most).
+
+**The others do not see my colors?** The presence server must be 1.17.23 or later. To turn on and off, 1.15.70 is enough.
+
+A complete example to copy: `DJ_TUTORIAL.md`, "Quick start". The same commands from a window of the PC: `DJ_TUTORIAL.md` § 7.3.
 
 ## 20. Drive a vehicle, or make an object drivable
 

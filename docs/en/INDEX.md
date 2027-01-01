@@ -22,6 +22,7 @@ This page says **which document to read for what**. The French documents carry t
 | turn a folder of OARs into a web site, one region after the other | `CONVERT_OARS.md` |
 | fix the sea of an already published region | `SIMPLE_PROCEDURES.md` § 12; `MANUAL.md` § 3.13 |
 | lighten the textures of a region | `SIMPLE_PROCEDURES.md` § 13; `MANUAL.md` § 3.12 |
+| rebuild the overview, the view from afar, of the tiled regions without converting them again (`--overview-site`) | `SIMPLE_PROCEDURES.md` § 5; `MANUAL.md` § 4.1.6 |
 | know the list of the types of zones, the kinds of zones one can place to make or create my region | `MANUAL.md` § 5 |
 | place zones (arrivals, portals, signs, pictures) | `GUIDE.md` § 2; `MANUAL.md` § 5; `PROCEDURES.md` § 5 |
 | put, place or add a radio, a web radio in a region (`radio` key, track title) | `SIMPLE_PROCEDURES.md` § 14 (step by step); `MANUAL.md` § 5.19 and § 10.25 |
@@ -30,6 +31,9 @@ This page says **which document to read for what**. The French documents carry t
 | drive the lights, the sounds and the tracks from a window of the PC (control desk) | `DJ_TUTORIAL.md` § 7.3 |
 | run a region as a DJ (quick start, commands, scenes, zone syntaxes, lists built with the scripts, control desk): tutorial for the DJ and creator's memo | `DJ_TUTORIAL.md` |
 | change live the color, the strength or the movement of a spotlight, for everyone | `DJ_TUTORIAL.md` § 3.1; `MANUAL.md` § 5.25 |
+| prepare a light show: group the spotlights, keep color, strength and sweep in a DJ scene | `SIMPLE_PROCEDURES.md` § 19; `DJ_TUTORIAL.md` § 5.6 |
+| add from the DJ window a spotlight, a music, a radio or a video screen | `DJ_TUTORIAL.md` § 3; `MANUAL.md` § 7.77 |
+| light more than eight spotlights at a time, or fewer if the page is slow (`maxSpots` key, "Spotlights together") | `MANUAL.md` § 5.25; `REFERENCE_JSON.md` § 11.3 |
 | put, place or add a video screen, a video on a wall (`video` key, video list) | `SIMPLE_PROCEDURES.md` § 17; `MANUAL.md` § 5.21 |
 | cycle through the images of a folder on a picture, for everyone at the same time (`imageFolder`, `every`, `fade`, `shuffle` keys) | `MANUAL.md` § 5.24 |
 | place a small `.glb` model on its own (`model` key, solid, `--model-lazy`) | `SIMPLE_PROCEDURES.md` § 18; `MANUAL.md` § 5.23 |
@@ -53,6 +57,7 @@ This page says **which document to read for what**. The French documents carry t
 | make a region private, with a password at the entrance, and change it | `SIMPLE_PROCEDURES.md` § 37; `MANUAL.md` § 7.78 |
 | place, put, add or import an object, a piece of furniture, a GLB in a region (any visitor, unless forbidden) | `SIMPLE_PROCEDURES.md` § 35; `MANUAL.md` § 7.72 |
 | delete, make ghost, restore an object | `MANUAL.md` § 7.72; `PROCEDURES.md` § 14 |
+| find a changed, moved or deleted object again, go and see it (**Modified** list, **See** button) | `MANUAL.md` § 7.74 |
 | export an object, a tile or the corrected region, and replace the GLB | `MANUAL.md` § 7.73; `PROCEDURES.md` § 14 |
 | be recognised as creator (`Creator`, room key), remove the Export button (`noExport`) | `MANUAL.md` § 7.72; `REFERENCE_JSON.md` § 11.3 |
 | see a moved object, already taken | `MANUAL.md` § 10.31 |

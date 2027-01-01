@@ -451,6 +451,9 @@ Purpose: in the global view, see the **whole** region; in walk mode, see **into 
 - **The GLB is never loaded in full** (same reading in pieces of at most 4 MB as for the tiles), with a progress line ("[overview: primitives] …"); the terrain pieces are read one by one.
 - **Duration.** Throughput measured on synthetic GLBs of increasing size (0.5; 2; 8; 24 million unique triangles): about 1.8 million unique triangles per second, linear (0.3; 1.2; 4.5; 13 s), i.e. 14 to 680 MB of GLB for 25 to 164 MB of memory; 20,000 small meshes (4 million triangles, 40,000 instances): 15 s, 377 MB; 1,024 m terrain in 256 patches of 4,225 vertices: 3.6 s, 57 MB. The estimate for the 1.3 GB region is given in `CHANGELOG.md` (v31).
 
+- **Images of the region (1.17.3).** The 1,024 images that matter most (surface covered and contrast) are in the overview, in 64 pixels: windows, roofs, walls. The other pieces keep their average color. `--ov-images N` sets their number; 0: plain colors. A graphics card that accepts fewer shows those it can. An older page still reads these overviews and shows the plain colors.
+- **Rebuilding the overview of the regions already online (1.17.2).** `glb2tiles.py --overview-site SITE` rebuilds it from the published tiles, even compressed: neither the OAR nor the original GLB. Only `NOM.overview.glb` and its record in `NOM.tiles.json` change; the old one stays if a tile is missing or cannot be read, or if the disk lacks space. `--only`, `--dry-run`; `--force` also rebuilds those of the same version. About two minutes for a region of 124 tiles. Step by step: `SIMPLE_PROCEDURES.md` § 5.
+
 #### 4.1.7 How the split is decided
 
 - Adaptive quadtree on the X,Z plane (Y is the height), only on non-empty cells. A cell is subdivided as long as its standalone weight exceeds `--budget` **or** its triangles exceed `--budget-triangles`, and its side exceeds `--min`.
@@ -2067,6 +2070,7 @@ Then:
 - **Export modified tiles (n)** (1.15.256, creator, tiled region): the button appears as soon as at least **two tiles** are modified. It downloads a single file, `tuiles-modifiees.zip`, with one `T_x_y-modifie.glb` per tile that has deleted, moved, imported or ghost objects; the message gives the number of tiles and the total counts. Take the files out of the zip and replace each tile like a tile exported alone (below). **Not tried** by hand in a tiled region.
 - **Deleted sounds** (1.16.47): they are in `NOM.zones.json`, not in the GLB. If sounds were deleted or restored, **Export region** and **Export tile** give a `.zip` with the GLB and the updated `NOM.zones.json`, and `tuiles-modifiees.zip` holds it too. The **Export the zones (n)** button gives this file alone. To be copied into the folder of the region. The file of the site is read again in full: private zones and other keys are kept. A deleted sound stays in it, with `"removed": true`: the page ignores it, and a new conversion (`oars2site.py`) does not put it back. To put it back later: remove this key, or untick "Sound deleted" in the viewer.
 - **Adjusted lamps** (1.16.88, § 5.26): they are in `NOM.lights.json`, not in the GLB. The **Export the lights (n)** button gives this file up to date, to be copied into the folder of the region; the tile and region exports also put it in their `.zip`. Only the adjusted lamps change in it. A new conversion of the OAR overwrites it: keep a copy.
+- **PBR objects** (1.17.4): the images of metal, roughness, relief and shadows, and the repetition of the images, are kept in the file; a metal exported before 1.17.4 comes back black on import: export it again. Such an object is heavier. On import, it gets the **Metal reflections** of the page (§ 7.65); if they are at 0, the page offers to turn them on.
 - **Export region** (1.15.130, redone in 1.15.189, creator, **single-GLB** region): the whole corrected file, `SALON-modifie.glb`. The button **appears only after a first change** by the creator (move, delete, restore, ghost, import) and stays hidden in a tiled region. The creator must be recognised when the page opens (room key remembered, or `Creator`): the page then keeps the original GLB in memory; otherwise the message "Full export: original file not kept, reload the page" is shown.
 - **During an export** (1.16.35): the banner "Export in progress… Do not leave the region before it ends." stays until the download. Closing the tab, taking a portal or changing region through the map makes the browser ask for confirmation. At the end, a message gives the name of the file of the object.
 - **Ghost** (1.15.189): a ghost object is written with `extras.ghost = true` (by the tile export and by the region export); the extra is removed when the object is solid again. When opening, the page reads this extra back: the reloaded file keeps its walk-through objects, with nothing for the visitors to do. Likewise, an object made solid by force is written with `extras.solid = true` (1.15.262).
@@ -2712,7 +2716,7 @@ A moved object is seen by the other walkers, one holder at a time:
 - **Old server** (before 1.15.30): it ignores `obj`. The object then moves locally only, the others do not see it. Update the server (PROCEDURES.md § 6, step 8).
 - **Tried**: presence lots 1.15.30 to 1.15.32: movement visible by another walker, "already taken" message. **Not tried**: a saved displacement.
 
-### 10.32 AI assistant of the home page: `assistant_server.py` (1.16.60 to 1.16.102)
+### 10.32 AI assistant of the home page: `assistant_server.py` (1.16.60 to 1.17.28)
 
 A separate, optional program, not linked to the presence server. Step by step installation: `SIMPLE_PROCEDURES.md` § 28; settings: `REFERENCE_JSON.md` § 11.23; options: `REFERENCE_OPTIONS.md`.
 
@@ -2745,6 +2749,7 @@ Orbia is an AI that enters a region like a visitor, as a golden sphere floating 
 - **It comes** 15 to 25 seconds after a walking visitor arrives, comes down a few metres away from him, introduces itself in one sentence, in French and in English, then keeps quiet. A newcomer is greeted in turn, at most one sentence per region every three minutes, and once per day and per person. This sentence is not kept in the chat history. It can be in several regions at the same time.
 - **Calling it**: write its name anywhere in a chat sentence ("Orbia, who created this region?"; "Orbi" works too), or write to it in private, without its name: it then answers in private. It places itself in front of the one who calls it, three metres away (1.17.8; before: slightly to his right). "Orbia, come here" makes it come.
 - **At head height** (1.16.99): it goes up or down with the height of the avatar it addresses, standing or sitting.
+- **A ball of one's own** (1.17.5): a file `avatars/orbia.glb`, next to `index.html`, replaces the golden sphere, brought to 40 cm; the ring stays. It turns slowly on itself. Without this file, or if it cannot be read: the golden sphere.
 - **It pulses** (1.16.99) from the question to the end of its answer: the sphere swells and lights up once per second. Everybody sees it, even for a private question, whose text stays private. If the visitor asks his system for fewer animations, it only lights up.
 - **Making it quiet**: "Orbia, leave me alone". If there is nobody else, it leaves, and comes back when somebody else arrives or at the next visit. Otherwise it stays; saying its name is enough to call it back. The usual phrases are recognised without AI; the others ("I would like to be alone for a while"), in any language, are by the AI (1.16.100).
 - **Answers**: in one message of 500 characters at most, two if the answer is long; the rest is in the documentation (1.16.100; before: three messages of 200). If the server is set shorter (`--max-chat`), it cuts accordingly.
@@ -2848,6 +2853,19 @@ Test: `python tests/tuiles.py` (synthetic region of 16 tiles, headless Chromium)
 ## 13. Appendix: what each version brought
 
 The detail, version by version, is in `HISTORY.md` (narrative) and `CHANGELOG.md` (full list, with the tests). The list below (a bold title per version or group of batches) only says where each addition is found today in this manual.
+
+**Additions 1.17.2 to 1.17.28 (30/12/2026 to 01/01/2027)**
+
+- Live spotlights for the DJ, palette to click, eight at a time, `maxSpots` key (1.17.23, 1.17.26, 1.17.27, § 5.20, § 5.25)
+- Color, strength and sweep in the scenes and the control desk (1.17.26, § 5.20, § 7.77); control desk in a window (1.17.10, § 5.20)
+- Placing from the DJ window; **See** a changed object (1.17.25, § 7.77, § 7.74)
+- "Zones" mode in the page: create, move, set, images from the PC, sweeps, scenes, sea and holes in the water (1.17.11, 1.17.12, 1.17.18 to 1.17.21, § 7.77)
+- Private region, password at the entrance (1.17.16, § 7.78)
+- Orbia: memory, "forget me", all subjects, link of a region, its own ball (1.17.5 to 1.17.9, 1.17.14, 1.17.15, 1.17.17, 1.17.24, § 10.33)
+- Assistant of the home page: follow-up questions and link of a region (1.17.28, § 10.32)
+- Clickable addresses in the chat (1.17.24, § 7.25); nickname already taken: a window (1.17.7, § 10.19)
+- Placing a backup in the region, **Bring everything in front of me** (1.17.12, 1.17.13, § 7.76)
+- Overview rebuilt without converting again, with images (1.17.2, 1.17.3, § 4.1.6); PBR objects exported with their material (1.17.4, § 7.73)
 
 **Additions 1.16.68 to 1.16.103 (28/12/2026 to 30/12/2026)**
 

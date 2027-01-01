@@ -3246,7 +3246,7 @@
  "viewer.zf.light.loop.pingpong": "Hin und zurück",
  "viewer.zf.light.loop.cycle": "Schleife (zurück zum ersten Punkt)",
  "viewer.zf.light.group": "Gruppe (vom DJ auf einmal ein- und ausgeschaltet; Kleinbuchstaben, Ziffern, - und _; leer = keine)",
- "viewer.zf.light.note": "Der gelbe Kegel ist der Strahl, so lang wie die Reichweite: außerhalb des Kegels wird nichts beleuchtet, auch wenn der Zielpunkt (Raute) weiter entfernt ist. Es leuchten höchstens vier Scheinwerfer: die dem Besucher am nächsten. Damit das Licht zu sehen ist, verringere das Umgebungslicht (Einstellung ambient).",
+ "viewer.zf.light.note": "Der gelbe Kegel ist der Strahl, so lang wie die Reichweite: außerhalb des Kegels wird nichts beleuchtet, auch wenn der Zielpunkt (Raute) weiter entfernt ist. Es leuchten acht Scheinwerfer gleichzeitig, die dem Besucher am nächsten (Schlüssel maxSpots und Einstellungen). Damit das Licht zu sehen ist, verringere das Umgebungslicht (Einstellung ambient).",
  "viewer.row.oarlight": "OpenSim-Lichter: Anfangsstärke (0 bis 3) — --oar-light",
  "viewer.row.ambient": "Grundbeleuchtung der Region (0 bis 1) — --ambient",
  "page.btn.zones": "Zonen",

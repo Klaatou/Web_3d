@@ -70,6 +70,16 @@ cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2tiles.py --compress-site
 
 Ajouter `--dry-run` pour voir sans rien changer, `--only "^NOM$"` pour une seule région. Les originaux non compressés ne sont pas gardés. Détails : `CONVERTIR_OARS.md` § 11.
 
+### Refaire l'aperçu des régions en tuiles
+
+L'aperçu est ce qu'on voit au loin et en vue globale. Pour une région convertie avant le 30/12/2026, le refaire lui donne les feuillages, les bonnes couleurs et les images des façades, sans reconvertir (`gltfpack` et Pillow requis). Copier d'abord la nouvelle `index.html` sur le site, puis :
+
+```powershell
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2tiles.py --overview-site "P:\_OpenSim\SL&OS\Web_3d\Sites"
+```
+
+`--dry-run` et `--only "^NOM$"` marchent comme ci-dessus. La commande peut être arrêtée et relancée : un aperçu déjà refait est sauté. Détails : `MANUEL.md` § 4.1.6.
+
 ## 6. Extraire des objets d'une région (bâtiments, meubles...)
 
 Le script `extraire_batiments.py` (dans `web_3d\dist`) sort de l'OAR un GLB par groupe d'objets, recentré, avec un `.json` qui garde sa position d'origine. Son nom vient des bâtiments d'un gros OAR de maisons pour lequel il a été écrit, mais **c'est une extraction d'objets** : un groupe peut être une maison, un meuble, un arbre, un véhicule. Dans ses messages et ses fichiers, « bâtiment » se lit « objet ». Il lit l'OAR et le GLB fabriqué par `oar2glb.py` ; la première lecture est longue, la suite vient d'un cache.
@@ -361,13 +371,20 @@ Si tu donnes à `--zones-only` un **autre** fichier de zones (une liste complèt
 
 ## 19. Faire un spectacle avec des boutons (scènes du DJ)
 
-Pour allumer ou éteindre plusieurs projecteurs d'un coup, ou enchaîner musique et lumières d'un seul clic, sans rien taper pendant le spectacle.
+Pour changer toutes les lumières d'un clic (allumées, éteintes, couleur, force, mouvement), ou enchaîner musique et lumières, sans rien taper pendant le spectacle.
 
-1. Donne la même clé `group` aux projecteurs qui vont ensemble (champ « Groupe » de leur fiche dans le viewer, ou `"group": "plateau"` dans `NOM.zones.json`).
-2. Pour les lumières, dans la page : **Menu**, **Zones**, **Scènes du DJ…**, coche ce qui doit être allumé, donne un nom, **Enregistrer comme scène**, puis **Enregistrer**. Pour la musique et les attentes, écris les scènes à la main dans `NOM.scenes.json`, à côté de `NOM.zones.json` : une scène a un `name` et une liste `do` de commandes, par exemple `"light @plateau off"`.
-3. Copie les deux fichiers sur ton site, recharge la page et ouvre la fenêtre **DJ** : chaque scène a son bouton **▶ Jouer**.
+1. **Pose les projecteurs**, si la région n'en a pas : fenêtre **DJ**, **Ajouter pour le DJ**, **+ Projecteur**. Ajuste avec les flèches, puis **Enregistrer** (§ 36).
+2. **Groupe-les** : dans la fiche de ceux qui vont ensemble (**Réglages…**), le même mot dans **Groupe**, par exemple `plateau`.
+3. **Règle les lumières** : fenêtre **DJ**, bouton **Régler** d'un projecteur ou d'un groupe. Couleur (un nom ou la palette), force, balayage.
+4. **Fais-en une scène** : **Menu**, **Zones**, **Scènes du DJ…**. Coche ce qui doit être allumé, laisse cochée la case **Avec couleur, force et balayage**, donne un nom, **Enregistrer comme scène**. Recommence 3 et 4 pour chaque ambiance, puis **Enregistrer**.
+5. **Pour la musique et les attentes**, écris les scènes à la main dans `NOM.scenes.json`, à côté de `NOM.zones.json` : une scène a un `name` et une liste `do` de commandes, par exemple `"light @plateau off"` ou `"light @plateau color red strength 200"`.
+6. Copie les deux fichiers sur ton site, recharge la page et ouvre la fenêtre **DJ** : chaque scène a son bouton **▶ Jouer**.
 
-Un exemple complet à copier : `TUTO_DJ.md`, « Démarrage rapide ». Le serveur de présence doit être en 1.15.70 ou plus.
+**Une scène n'allume pas tout ?** Chaque visiteur voit huit projecteurs à la fois, les plus proches de lui. Pour une salle qui en a plus : `"maxSpots": 12` dans `NOM.config.json` (16 au plus).
+
+**Les autres ne voient pas mes couleurs ?** Le serveur de présence doit être en 1.17.23 ou plus. Pour allumer et éteindre, la 1.15.70 suffit.
+
+Un exemple complet à copier : `TUTO_DJ.md`, « Démarrage rapide ». Les mêmes commandes depuis une fenêtre du PC : `TUTO_DJ.md` § 7.3.
 
 ## 20. Conduire un véhicule, ou rendre un objet pilotable
 

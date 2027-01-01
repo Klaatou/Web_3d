@@ -451,6 +451,9 @@ But : en vue globale, voir **toute** la région ; en promenade, voir **au loin**
 - **Le GLB n'est jamais chargé en entier** (même lecture par morceaux de 4 Mo au plus que pour les tuiles), avec une progression (« [vue d'ensemble : primitives] … ») ; les pièces de terrain sont lues une à une.
 - **Durée.** Débit mesuré sur des GLB synthétiques de taille croissante (0,5 ; 2 ; 8 ; 24 millions de triangles uniques) : environ 1,8 million de triangles uniques par seconde, linéaire (0,3 ; 1,2 ; 4,5 ; 13 s), soit 14 à 680 Mo de GLB pour 25 à 164 Mo de mémoire ; 20 000 petits meshes (4 millions de triangles, 40 000 instances) : 15 s, 377 Mo ; terrain de 1 024 m en 256 patches de 4 225 sommets : 3,6 s, 57 Mo. L'estimation pour la région de 1,3 Go est donnée dans `CHANGELOG.fr.md` (v31).
 
+- **Images de la région (1.17.3).** Les 1 024 images qui comptent le plus (surface couverte et contraste) sont dans la vue d'ensemble, en 64 pixels : fenêtres, toits, murs. Les autres pièces gardent leur couleur moyenne. `--ov-images N` règle leur nombre ; 0 : couleurs unies. Une carte graphique qui en accepte moins montre celles qu'elle peut. Une page plus ancienne lit toujours ces vues et montre les couleurs unies.
+- **Refaire la vue d'ensemble des régions déjà en ligne (1.17.2).** `glb2tiles.py --overview-site SITE` la refait d'après les tuiles publiées, même compressées : ni OAR ni GLB d'origine. Seuls changent `NOM.overview.glb` et sa fiche dans `NOM.tiles.json` ; l'ancienne reste si une tuile manque ou ne se lit pas, ou si la place manque sur le disque. `--only`, `--dry-run` ; `--force` refait aussi celles de la même version. Environ deux minutes pour une région de 124 tuiles. Pas à pas : `PROCEDURES_SIMPLES.md` § 5.
+
 #### 4.1.7 Comment le découpage se décide
 
 - Quadtree adaptatif sur le plan X,Z (Y est la hauteur), uniquement sur les cellules non vides. Une cellule est subdivisée tant que son poids autonome dépasse `--budget` **ou** ses triangles dépassent `--budget-triangles`, et que son côté dépasse `--min`.
@@ -2067,6 +2070,7 @@ Ensuite :
 - **Exporter les tuiles modifiées (n)** (1.15.256, créateur, région en tuiles) : le bouton apparaît dès que **deux tuiles** au moins sont modifiées. Il télécharge un seul fichier, `tuiles-modifiees.zip`, avec un `T_x_y-modifie.glb` par tuile qui a des objets effacés, déplacés, importés ou fantômes ; le message donne le nombre de tuiles et le décompte total. Sortir les fichiers du zip et remplacer chaque tuile comme une tuile exportée seule (plus bas). **Non essayé** à la main dans une région en tuiles.
 - **Sons effacés** (1.16.47) : ils sont dans `NOM.zones.json`, pas dans le GLB. Si des sons ont été effacés ou restaurés, **Exporter région** et **Exporter tuile** donnent un `.zip` avec le GLB et le `NOM.zones.json` à jour, et `tuiles-modifiees.zip` le contient aussi. Le bouton **Exporter les zones (n)** donne ce fichier seul. À copier dans le dossier de la région. Le fichier du site est relu en entier : zones privées et autres clés sont gardées. Un son effacé y reste, avec `"removed": true` : la page l'ignore, et une reconversion (`oars2site.py`) ne le remet pas. Pour le remettre plus tard : enlever cette clé, ou décocher « Son effacé » dans le viewer.
 - **Lampes réglées** (1.16.88, § 5.26) : elles sont dans `NOM.lights.json`, pas dans le GLB. Le bouton **Exporter les lumières (n)** donne ce fichier à jour, à copier dans le dossier de la région ; les exports de tuile et de région le mettent aussi dans leur `.zip`. Seules les lampes réglées y changent. Une nouvelle conversion de l'OAR l'écrase : en garder une copie.
+- **Objets PBR** (1.17.4) : les images de métal, de rugosité, de relief et d'ombres, et la répétition des images, sont gardées dans le fichier ; un métal exporté avant la 1.17.4 redevient noir à l'import : l'exporter de nouveau. Un tel objet est plus lourd. À l'import, il reçoit les **Reflets métalliques** de la page (§ 7.65) ; s'ils sont à 0, la page propose de les activer.
 - **Exporter région** (1.15.130, refait en 1.15.189, créateur, région en **un seul GLB**) : tout le fichier corrigé, `SALON-modifie.glb`. Le bouton **n'apparaît qu'après une première modification** du créateur (déplacement, effacement, restauration, fantôme, import) et reste caché dans une région en tuiles. Le créateur doit être reconnu dès l'ouverture de la page (clé du salon retenue, ou `Creator`) : la page garde alors le GLB d'origine en mémoire ; sinon le message « Export complet : fichier d'origine non conservé, recharge la page » s'affiche.
 - **Pendant un export** (1.16.35) : le bandeau « Export en cours… Ne pas quitter la région avant la fin. » reste affiché jusqu'au téléchargement. Fermer l'onglet, prendre un portail ou changer de région par la carte fait demander confirmation par le navigateur. À la fin, un message donne le nom du fichier de l'objet.
 - **Fantôme** (1.15.189) : un objet fantôme est écrit avec `extras.ghost = true` (par l'export de tuile et par l'export de région) ; l'extra est retiré quand l'objet est redevenu solide. À l'ouverture, la page relit cet extra : le fichier rechargé garde ses objets traversables, sans que les visiteurs aient à faire quoi que ce soit. De même, un objet rendu solide de force est écrit avec `extras.solid = true` (1.15.262).
@@ -2712,7 +2716,7 @@ Un objet deplace se voit par les autres promeneurs, un porteur a la fois :
 - **Vieux serveur** (avant 1.15.30) : il ignore `obj`. L'objet bouge alors en local seulement, les autres ne le voient pas. Mets a jour le serveur (PROCEDURES.md § 6, etape 8).
 - **Essaye** : lots presence 1.15.30 a 1.15.32 : mouvement visible par un autre promeneur, message « deja pris ». **Non essaye** : un deplacement enregistre.
 
-### 10.32 Assistant IA de la page d'accueil : `assistant_server.py` (1.16.60 à 1.16.102)
+### 10.32 Assistant IA de la page d'accueil : `assistant_server.py` (1.16.60 à 1.17.28)
 
 Un programme à part, facultatif, sans lien avec le serveur de présence. Installation pas à pas : `PROCEDURES_SIMPLES.md` § 28 ; réglage : `REFERENCE_JSON.md` § 11.23 ; options : `REFERENCE_OPTIONS.md`.
 
@@ -2745,6 +2749,7 @@ Orbia est une IA qui entre dans une région comme un visiteur, sous la forme d'u
 - **Elle vient** 15 à 25 secondes après l'arrivée d'un visiteur en promenade, descend à quelques mètres de lui, se présente en une phrase, en français et en anglais, puis se tait. Un nouveau venu est salué à son tour, au plus une phrase par région toutes les trois minutes, et une fois par jour et par personne. Cette phrase n'est pas gardée dans l'historique du chat. Elle peut être dans plusieurs régions à la fois.
 - **L'appeler** : écrire son nom n'importe où dans une phrase du chat (« Orbia, qui a créé cette région ? » ; « Orbi » marche aussi), ou lui écrire en privé, sans son nom : elle répond alors en privé. Elle vient se placer en face de celui qui l'appelle, à trois mètres (1.17.8 ; avant : un peu à sa droite). « Orbia, viens » la fait venir.
 - **À la hauteur de la tête** (1.16.99) : elle monte ou descend selon la taille de l'avatar à qui elle s'adresse, debout ou assis.
+- **Une boule à soi** (1.17.5) : un fichier `avatars/orbia.glb`, à côté de `index.html`, remplace la sphère dorée, ramené à 40 cm ; l'anneau reste. Elle tourne lentement sur elle-même. Sans ce fichier, ou s'il ne se lit pas : la sphère dorée.
 - **Elle palpite** (1.16.99) de la question à la fin de sa réponse : la sphère gonfle et s'éclaire une fois par seconde. Tout le monde le voit, même pour une question privée, dont le texte reste privé. Si le visiteur demande moins d'animations à son système, elle s'éclaire seulement.
 - **La faire taire** : « Orbia, laisse-moi ». S'il n'y a personne d'autre, elle s'en va, et revient quand quelqu'un d'autre arrive ou à la visite suivante. Sinon elle reste ; il suffit de dire son nom pour la rappeler. Les tournures courantes sont reconnues sans IA ; les autres (« j'aimerais rester un peu seule »), dans toutes les langues, le sont par l'IA (1.16.100).
 - **Réponses** : en un message de 500 caractères au plus, deux si la réponse est longue ; la suite est dans la documentation (1.16.100 ; avant : trois messages de 200). Si le serveur est réglé plus court (`--max-chat`), elle coupe en conséquence.
@@ -2848,6 +2853,19 @@ Test : `python tests/tuiles.py` (région synthétique de 16 tuiles, Chromium san
 ## 13. Annexe : ce que chaque version a apporté
 
 Le détail, version par version, est dans `HISTORIQUE.md` (récit) et `CHANGELOG.fr.md` (liste complète, avec les tests). La liste ci-dessous (un titre en gras par version ou groupe de lots) dit seulement où chaque ajout se trouve aujourd'hui dans ce manuel.
+
+**Ajouts 1.17.2 à 1.17.28 (30/12/2026 au 01/01/2027)**
+
+- Projecteurs en direct pour le DJ, palette à cliquer, huit à la fois, clé `maxSpots` (1.17.23, 1.17.26, 1.17.27, § 5.20, § 5.25)
+- Couleur, force et balayage dans les scènes et la régie (1.17.26, § 5.20, § 7.77) ; régie dans une fenêtre (1.17.10, § 5.20)
+- Poser depuis la fenêtre DJ ; **Voir** un objet modifié (1.17.25, § 7.77, § 7.74)
+- Mode « Zones » dans la page : créer, déplacer, régler, images du PC, balayages, scènes, mer et trous dans l'eau (1.17.11, 1.17.12, 1.17.18 à 1.17.21, § 7.77)
+- Région privée, mot de passe à l'entrée (1.17.16, § 7.78)
+- Orbia : mémoire, « oublie-moi », tous les sujets, lien d'une région, sa propre boule (1.17.5 à 1.17.9, 1.17.14, 1.17.15, 1.17.17, 1.17.24, § 10.33)
+- Assistant de la page d'accueil : questions de suite et lien d'une région (1.17.28, § 10.32)
+- Adresses cliquables dans le chat (1.17.24, § 7.25) ; pseudo déjà pris : une fenêtre (1.17.7, § 10.19)
+- Poser une sauvegarde dans la région, **Amener tout devant moi** (1.17.12, 1.17.13, § 7.76)
+- Vue d'ensemble refaite sans reconvertir, avec des images (1.17.2, 1.17.3, § 4.1.6) ; objets PBR exportés avec leur matière (1.17.4, § 7.73)
 
 **Ajouts 1.16.68 à 1.16.103 (28/12/2026 au 30/12/2026)**
 
