@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 01/01/2027: 1.17.20 - The sea set in the page, and a real hole in the water
+- Asked by Klaatou. **"Zones" mode, Sea window**: show the sea, color, level (also "at the aimed level"), waves, calm area.
+- **Hole in the water, new**: a circle where the water is not drawn, for a cellar or a dock; nothing floats there. Key `seaHole` of `NOM.config.json`, option `--sea-hole X Z R`. A page made again keeps the hole.
+- **The "hole" of the viewer is now called "calm area"**: it is the place where the waves fade out, the water stays there. Keys and options (`hole`, `--hole`) unchanged.
+- **File**: "Save" changes only the values of the sea in `NOM.config.json`; the previous one stays as `NOM.config.bak.json`.
+- **Fixed**: a visitor who had touched any setting kept the old sea when the creator changed it. Only a sea setting made since that change wins. For this, the setting must have been saved with this version.
+- Tests: `tests/zones_mer.py` (new). **Not tried**: Windows, Edge, a real site.
+
 ### 01/01/2027: 1.17.19 - Sweep of the spotlights and DJ scenes in the page
 - Asked by Klaatou. **"Zones" mode, sweep**: "Add a point to the sweep" takes the floor or the wall in the center of the screen (a cross shows it). The path is drawn with numbers; each point is chosen with a click, moved with the arrows and deleted. Speed, back and forth or loop: in the form.
 - **DJ scenes**: turn the spotlights on or off for oneself alone, then "Save as a scene". See, rename, move up, delete.

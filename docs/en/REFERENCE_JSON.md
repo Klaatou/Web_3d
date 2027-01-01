@@ -72,6 +72,7 @@ Positions are in meters, in the page's frame: x towards the east, y upwards, z t
 | `hole`           | number       | `180`     | radius in meters of the **calm area** around the island, where the waves fade out (from 30 to 600) | `--hole`               |
 | `holeFade`       | number       | `60`      | width of the transition between the calm area and the waves                                        | `--hole-fade`          |
 | `holeX`, `holeZ` | number       | `0`       | center of the calm area                                                                            | `--hole-x`, `--hole-z` |
+| `seaHole`        | object       | (absent)  | 1.17.20: hole in the water: `x`, `z` (frame of the zones) and `radius` (from 0.5 to 600 m); the water is not drawn there and nothing floats | `--sea-hole` |
 
 **Region and starting camera**
 

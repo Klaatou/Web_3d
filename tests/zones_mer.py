@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Tests 1.17.20 : mode « Zones » : fenetre Mer (createur) et trou de la mer.
+
+ 1. fenetre : couleur, niveau, niveau vise, vagues, zone calme ; pour soi seul ; Annuler ; les curseurs de Reglages suivent ;
+ 2. trou : l'eau n'y est pas dessinee (mer fixe et mer animee), rayon, deplacement, retrait ;
+ 3. NOM.config.json : seules les cles changees sont ecrites, le reste du texte ne bouge pas (mot de passe, cles inconnues, mise en forme) ; ancien garde ; mauvais dossier : rien ; retrait de la cle ; avec une zone changee ; sans acces au dossier : telecharge ;
+ 4. apres F5 ; un visiteur qui avait deja touche un reglage voit la nouvelle mer, sauf celle qu'il change apres ; pas de bouton pour lui ;
+ 5. glb2html.py : --sea-hole, garde quand la page est refaite, --update, valeurs refusees.
+ Non teste : Windows, Edge. Lancer : python tests/zones_mer.py (apres python build.py)"""
+import asyncio, functools, http.server, json, math, os, struct, sys, threading
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from h37 import *
+import h37
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def end_headers(self): self.send_header("Cache-Control", "no-store"); super().end_headers()
+
+
+def mur_glb(p):   # le sol de h37 et un mur a z = -8, face vers +z
+    sol_glb(p, 20.0); b = p.read_bytes(); n = struct.unpack("<I", b[12:16])[0]; g = json.loads(b[20:20 + n]); reste = b[20 + n:]; g["nodes"].append({"mesh": 0, "name": "mur", "translation": [0, 0, -8], "rotation": [math.sqrt(0.5), 0, 0, math.sqrt(0.5)]}); g["scenes"][0]["nodes"] = [0, 1]
+    j = json.dumps(g).encode(); j += b" " * (-len(j) % 4); p.write_bytes(struct.pack("<4sII", b"glTF", 2, 20 + len(j) + len(reste)) + struct.pack("<I4s", len(j), b"JSON") + j + reste)
+
+
+I = "window.__v.zonesInfo()"
+Z = "(id => window.__v.getZones().find(z => z.id === id))"
+DOSSIER = """(async ([nom, F]) => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(nom, { create: true }); for (const [n, t] of Object.entries(F)) { let e = d; const P = n.split('/'), f = P.pop(); for (const p of P) e = await e.getDirectoryHandle(p, { create: true });
+  const w = await (await e.getFileHandle(f, { create: true })).createWritable(); await w.write(Array.isArray(t) ? new Uint8Array(t) : t); await w.close(); } window.showDirectoryPicker = async () => d; })"""
+LISTE = """(async nom => { const o = {}, va = async (d, p) => { for await (const [n, h] of d.entries()) if (h.kind === 'directory') await va(h, p + n + '/'); else o[p + n] = Array.from(new Uint8Array(await (await h.getFile()).arrayBuffer())); }; await va(await (await navigator.storage.getDirectory()).getDirectoryHandle(nom), ''); return o; })"""
+
+# couleur a l'ecran d'un point de la scene : [r, v, b]
+PIXEL = """(([x, y, z]) => { const v = window.__v, c = v.camera; c.updateMatrixWorld(true); const p = c.position.clone().set(x, y, z).project(c); v.renderer.render(v.scene, c); const s = v.renderer.domElement, k = document.createElement('canvas'); k.width = s.width; k.height = s.height; const g = k.getContext('2d'); g.drawImage(s, 0, 0); return [...g.getImageData(Math.round((p.x + 1) / 2 * s.width), Math.round((1 - p.y) / 2 * s.height), 1, 1).data].slice(0, 3); })"""
+CH = """([k, v]) => { const e = document.querySelector('#zdForm [data-k="' + k + '"]'); if (!e) return 'absent'; if (e.type === 'checkbox') { if (e.checked !== v) e.click(); return true; } e.value = v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); return true; }"""
+
+
+async def main():
+    from playwright.async_api import async_playwright
+    s = tmp / "zm"; s.mkdir(); mur_glb(s / "reg.glb"); html(s / "reg.glb", "--shared-shell", s / "index.html", "-o", s / "reg.html", "--sea-m", "1")
+    x = s / "index.html"; a = "const viewer = createViewer("; t0 = x.read_text(encoding="utf-8"); assert t0.count(a) == 1; x.write_text(t0.replace(a, "const viewer = window.__v = createViewer("), encoding="utf-8")
+    c = json.loads((s / "reg.config.json").read_text(encoding="utf-8")); fc = s / "reg.config.json"
+    CT = "{\n   \"Creator\" : true,\n   \"mien\": { \"a\": [1, 2] },\n" + json.dumps(c, ensure_ascii=False, indent=3)[2:]; fc.write_text(CT, encoding="utf-8"); (s / "reg.zones.json").write_text("[]"); (s / "invite.config.json").write_text(json.dumps(c)); (s / "invite.zones.json").write_text("[]"); (s / "invite.glb").write_bytes((s / "reg.glb").read_bytes())
+    sv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(s))); threading.Thread(target=sv.serve_forever, daemon=True).start(); base = f"http://127.0.0.1:{sv.server_address[1]}/index.html?region="
+    async with async_playwright() as p:
+        kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
+        br = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], **kw)
+        async def ouvre(nom, avant=None):
+            o = Onglet(br); await o.ouvrir(base + nom, viewer=False); await o.pg.wait_for_function("window.__v && window.__v.model", timeout=40000)
+            if avant: await o.ev(avant); await o.pg.reload(); await o.pg.wait_for_function("window.__v && window.__v.model", timeout=40000)
+            await o.ev("(() => { const v = window.__v; if (!v.walking) v.walkStart({ pos: [0, 15, 0], yaw: 0 }); v.teleportTo([0, 15, 0], 0); for (const i of ['pad', 'dock', 'opts']) { const e = document.getElementById(i); if (e) e.style.display = 'none'; } })()"); await o.pg.wait_for_function("window.__v.walking"); await o.pg.wait_for_timeout(700); return o
+        fini = lambda v, mot: v.pg.wait_for_function("m => { const e = document.getElementById('toast'); return !e.hidden && e.textContent.includes(m); }", arg=mot, timeout=12000)
+        async def bouton(v, k, n="#movePad"): await v.ev("document.getElementById('toast').hidden = true"); await v.pg.click(n + " [data-act=" + k + "]"); await v.pg.wait_for_timeout(300)
+        mer = lambda v, k: bouton(v, k, "#zdForm")
+        async def champ(v, k, w): r = await v.ev(CH, [k, w]); await v.pg.wait_for_timeout(200); return r
+        cfg = lambda v, k: v.ev("k => window.__v.cfg[k]", k)
+        async def eau(v, x, z): y = await v.ev("window.__v.scene.children.find(o => o.userData.isSea).position.y"); q = await v.ev(PIXEL, [x, y, z]); print("   ", x, y, z, q) if os.environ.get("VOIR") else None; return q[2] > q[0] + 60
+        lit = lambda v, d: v.ev(LISTE, d)
+        save = "document.querySelector('#movePad [data-act=save]')"
+        try:
+            print("--- 1. fenetre"); v = await ouvre("reg"); await v.ev("window.__v.zonesMode = true"); await v.pg.wait_for_timeout(400); await bouton(v, "mer"); rapport(await v.ev("!document.getElementById('zdMire').hidden") and await v.ev(save + ".hidden") and await v.ev("document.querySelector('#zdForm [data-k=level]').value") == "1", "niveau du fichier ; rien a enregistrer")
+            await champ(v, "color", "#ff0000"); await champ(v, "level", "0.5"); rapport(await cfg(v, "seaColor") == 0xff0000 and await cfg(v, "seaM") == 0.5 and "(1)" in await v.ev(save + ".textContent"), "couleur et niveau"); n = await v.ev("window.__v.merVise()"); await mer(v, "merlevel"); rapport(abs(await cfg(v, "seaM") - n["m"]) < 0.011 and abs(n["m"] - 0.5) > 0.3, "eau au niveau vise", n)
+            await champ(v, "waves", True); await champ(v, "wave", "2"); await champ(v, "calm", "55"); await mer(v, "mercalm"); rapport(await cfg(v, "anim") is True and await cfg(v, "wave") == 2 and await cfg(v, "hole") == 55 and abs(await cfg(v, "holeZ") - n["cz"]) < 0.01, "vagues et zone calme"); rapport(await v.ev("[...document.querySelectorAll('#optsPanel input[type=range]')].some(e => e.max === '250' && Math.abs(e.value - window.__v.cfg.seaM) < 0.26)"), "les curseurs de Reglages suivent")
+            await mer(v, "merundo"); rapport(await cfg(v, "seaColor") == c["seaColor"] and await cfg(v, "seaM") == 1 and await cfg(v, "anim") is False and await v.ev(save + ".hidden"), "Annuler : comme dans le fichier")
+            print("--- 2. trou"); rapport(await eau(v, 0, -3) and await eau(v, 1, -3), "l'eau couvre le sol"); await mer(v, "merhole"); h = await cfg(v, "seaHole"); rapport(h["radius"] == 5 and abs(h["z"] - n["z"]) < 0.01 and not await eau(v, 0, -3), "trou au point vise : l'eau n'y est plus dessinee", h)
+            if os.environ.get("CAPTURE"): await v.pg.screenshot(path=os.environ["CAPTURE"] + "_1.png")
+            await champ(v, "radius", "0.6"); rapport(await eau(v, 0, -3), "rayon plus petit : l'eau revient a cote"); await champ(v, "radius", "5"); await champ(v, "waves", True); await champ(v, "wave", "0"); rapport(not await eau(v, 0, -3), "mer animee : le trou aussi")
+            await mer(v, "merr"); await v.pg.keyboard.down("Control"); await mer(v, "merf"); await v.pg.keyboard.up("Control"); g = await cfg(v, "seaHole"); rapport(abs(g["x"] - h["x"] - 0.5) < 0.01 and abs(g["z"] - h["z"] + 0.1) < 0.01, "deplace de 50 cm, de 10 cm avec Ctrl", g)
+            await mer(v, "merholedel"); rapport(await eau(v, 0, -3) and await v.ev("!document.querySelector('#zdForm [data-k=radius]')"), "trou retire"); await champ(v, "wave", str(c["wave"])); await champ(v, "waves", False); await mer(v, "merhole")
+            print("--- 3. fichier"); await v.ev(DOSSIER, ["autre", {"reg.zones.json": "[]"}]); await bouton(v, "save"); await fini(v, "pas de reg.config.json"); rapport(len(await lit(v, "autre")) == 1, "dossier sans le fichier : rien n'est ecrit")
+            await v.ev(DOSSIER, ["reg", {"reg.zones.json": "[]", "reg.config.json": CT}]); await champ(v, "color", "#112233"); await bouton(v, "save"); await fini(v, "Mer enregistrée"); await fini(v, "ne montre pas encore"); F = await lit(v, "reg"); T = bytes(F["reg.config.json"]).decode(); J = json.loads(T); J0 = json.loads(CT); h = J.pop("seaHole"); w = J.pop("seaColor"); J0.pop("seaColor")
+            rapport(J == J0 and h["radius"] == 5 and w == 0x112233 and sum(a not in CT for a in T.splitlines()) <= 3 and "\"Creator\" : true" in T, "seules la couleur et le trou changent dans le texte", [a for a in T.splitlines() if a not in CT]); rapport(bytes(F["reg.config.bak.json"]).decode() == CT and "reg.zones.bak.json" not in F and await v.ev(save + ".hidden"), "ancien garde ; les zones pas touchees")
+            await mer(v, "merholedel"); await mer(v, "merclose"); await v.pg.select_option("#zdAdd", "light"); await v.pg.wait_for_timeout(400); await v.ev("window.__v.zonesSel('')"); await v.pg.wait_for_timeout(350); await bouton(v, "save"); await fini(v, "Mer enregistrée"); F = await lit(v, "reg"); G = json.loads(bytes(F["reg.config.json"]).decode()); rapport("seaHole" not in G and G["seaColor"] == 0x112233 and len(json.loads(bytes(F["reg.zones.json"]).decode())) == 1, "avec une zone : les deux fichiers ; cle du trou retiree")
+            await bouton(v, "mer"); await mer(v, "merhole"); await champ(v, "level", "0.5"); D = []; v.pg.on("download", lambda d: D.append(d)); await v.ev("window.__sdp = window.showDirectoryPicker; Object.defineProperty(window, 'showDirectoryPicker', { value: undefined, configurable: true })"); await bouton(v, "save"); await fini(v, "reg.config.json"); await v.pg.wait_for_timeout(300); await D[0].save_as(tmp / "c.json"); d = json.loads((tmp / "c.json").read_text(encoding="utf-8")); rapport([q.suggested_filename for q in D] == ["reg.config.json"] and d["seaM"] == 0.5 and d["seaHole"]["radius"] == 5 and d["mien"] == {"a": [1, 2]}, "sans acces au dossier : telecharge"); rapport(not [e for e in v.errs if "404" not in e], "aucune erreur", v.errs); await v.pg.close()
+            print("--- 4. apres F5"); d2 = {k: q for k, q in d.items() if k not in ("Creator",)}; w = await ouvre("invite", "(() => { const e = document.querySelector('#optsPanel input[type=checkbox]'); e.click(); e.click(); })()"); k0 = await w.ev("Object.keys(localStorage).find(k => k.startsWith('glb2html_opts_'))"); rapport(k0 and await cfg(w, "seaM") == 1, "visiteur qui a touche un reglage", k0); rapport(await w.ev("document.getElementById('zonesBtn').hidden"), "pas de mode Zones pour lui"); L = await w.ev("k => localStorage.getItem(k)", k0); await w.pg.close(); (s / "invite.config.json").write_text(json.dumps(d2))
+            w = await ouvre("invite", "localStorage.setItem(" + json.dumps(k0) + ", " + json.dumps(L) + ")"); rapport(await cfg(w, "seaM") == 0.5 and not await eau(w, 0, -3), "il voit le nouveau niveau, et le trou", await cfg(w, "seaM")); await w.ev("(() => { const e = [...document.querySelectorAll('#optsPanel input[type=range]')].find(e => e.max === '250'); e.value = 2; e.dispatchEvent(new Event('input')); })()"); L = await w.ev("k => localStorage.getItem(k)", k0); await w.pg.close(); w = await ouvre("invite", "localStorage.setItem(" + json.dumps(k0) + ", " + json.dumps(L) + ")"); rapport(await cfg(w, "seaM") == 2, "le niveau qu'il choisit ensuite est garde"); rapport(not [e for e in w.errs if "404" not in e], "aucune erreur", w.errs)
+        finally:
+            await br.close(); sv.shutdown()
+    print("--- 5. glb2html.py"); q = tmp / "cli"; q.mkdir(); (q / "a.glb").write_bytes((s / "reg.glb").read_bytes()); lire = lambda: json.loads((q / "a.config.json").read_text(encoding="utf-8")); F = ("--shared-shell", q / "index.html", "-o", q / "a.html")
+    html(q / "a.glb", *F, "--sea-hole", "3", "-4.5", "900"); a = lire().get("seaHole"); html(q / "a.glb", *F); b = lire().get("seaHole"); html(q / "a.glb", *F, "--sea-hole", "1", "2", "3"); d = lire().get("seaHole"); rapport(a == b == {"x": 3, "z": -4.5, "radius": 600} and d == {"x": 1, "z": 2, "radius": 3}, "--sea-hole : borne, garde quand la page est refaite, remplace", (a, b, d))
+    run(DIST / "glb2html.py", "--update", "--shared-shell", q / "index.html", "-o", q / "a.html", "--wave", "2"); a = lire().get("seaHole"); run(DIST / "glb2html.py", "--update", "--shared-shell", q / "index.html", "-o", q / "a.html", "--sea-hole", "0", "0", "0"); rapport(a == {"x": 1, "z": 2, "radius": 3} and "seaHole" not in lire(), "--update : garde ; 0 0 0 : retire", (a, lire().get("seaHole")))
+
+
+asyncio.run(main())
+print("\nRÉSULTAT :", "tout est passé" if not h37.bad else f"{h37.bad} échec(s)")
+sys.exit(1 if h37.bad else 0)

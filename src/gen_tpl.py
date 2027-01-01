@@ -1725,6 +1725,19 @@ def write_map_page(path, entries, presence_url, map_url, title, credit=True):
     print(_tr("py.glb2html.carte_page_carte_0_region_s", len(cfg['map']), path))
 
 
+def clean_sea_hole(v):
+    """1.17.20 : trou de la mer : {"x", "z", "radius"} (repère des zones) ou [x, z, rayon] ; rayon de 0,5 à 600 m ; None si absent, nul ou illisible."""
+    if isinstance(v, dict):
+        v = [v.get("x"), v.get("z"), v.get("radius")]
+    try:
+        x, z, r = (float(n) for n in v)
+    except (TypeError, ValueError):
+        return None
+    if not all(math.isfinite(n) for n in (x, z, r)) or r <= 0:
+        return None
+    return {"x": round(x, 3), "z": round(z, 3), "radius": round(clamp(r, 0.5, 600), 3)}
+
+
 def settings_defaults(S):
     """Valeurs par défaut tirées d'un fichier de réglages enregistré par le viewer (« Enregistrer dans un fichier »)."""
     c = S.get("cfg") if isinstance(S.get("cfg"), dict) else {}
@@ -1739,7 +1752,7 @@ def settings_defaults(S):
             pass
     vec = lambda v: tuple(float(x) for x in list(v)[:3]) if len(v) >= 3 else (_ for _ in ()).throw(ValueError())
     for k, dest, conv in (("rotate", "rotate", int), ("hole", "hole", float), ("holeFade", "hole_fade", float), ("holeX", "hole_x", float), ("holeZ", "hole_z", float),
-                          ("wave", "wave", float), ("seaY", "sea_y", float), ("seaM", "sea_m", float), ("seaSegments", "sea_segments", int), ("seaColor", "sea_color", int),
+                          ("wave", "wave", float), ("seaY", "sea_y", float), ("seaM", "sea_m", float), ("seaHole", "sea_hole", clean_sea_hole), ("seaSegments", "sea_segments", int), ("seaColor", "sea_color", int),
                           ("skyColor", "sky_color", int), ("foliageCutout", "foliage_cutout", float), ("anim", "anim_enabled", bool),
                           ("sea", "sea_enabled", bool), ("retina", "retina", bool), ("light", "light", bool), ("mergeStatic", "merge_static", bool), ("walk", "walk", bool), ("eyeHeight", "eye_height", float),
                           ("walkSpeed", "walk_speed", float), ("walkIgnore", "walk_ignore", str), ("solidMaterials", "solid_materials", str), ("names", "names", bool), ("chat", "chat", bool),
@@ -1820,7 +1833,7 @@ AVATARS_DATA = r'''__AVATARS_PACK__'''
 
 
 def build_cfg(name: str, *, title="", rotate=ROTATE, hole=HOLE_RADIUS, hole_fade=HOLE_FADE, hole_x=HOLE_X, hole_z=HOLE_Z, wave=WAVE_AMP,
-               sea_y=SEA_Y, sea_m=None, zoom=ZOOM_RATIO, cam_dir=CAM_DIR, target=TARGET, sea_enabled=SEA_ENABLED,
+               sea_y=SEA_Y, sea_m=None, sea_hole=None, zoom=ZOOM_RATIO, cam_dir=CAM_DIR, target=TARGET, sea_enabled=SEA_ENABLED,
                anim_enabled=ANIM_ENABLED, retina=RETINA_ENABLED, light=LIGHT_ENABLED, merge_static=MERGE_STATIC_ENABLED, foliage_cutout=FOLIAGE_CUTOUT,
                sea_color=SEA_COLOR, sky_color=SKY_COLOR, sea_segments=SEA_SEGMENTS, walk=WALK_ENABLED, eye_height=EYE_HEIGHT, walk_speed=WALK_SPEED, walk_ignore=WALK_IGNORE, solid_materials=SOLID_MATERIALS, names=NAMES_ENABLED, presence_url=PRESENCE_URL, room=ROOM, chat=CHAT_ENABLED, chat_fade=CHAT_FADE, zones=None, profile=PROFILE, spectate=SPECTATE, panel=PANEL, zones_live=ZONES_LIVE, map_entries=None, map_url=MAP_URL, modular=False, zone_marker=ZONE_MARKER, show_spawns=SHOW_SPAWNS, zone_cone=ZONE_CONE, fly=FLY_ENABLED, zone_info_dist=ZONE_INFO_DIST, model_lazy=MODEL_LAZY, ambient=AMBIENT, oar_light=OAR_LIGHT, compass=COMPASS, night=NIGHT, pulse=PULSE, north=NORTH_DEG, lib_url="", make_default=False, target_explicit=TARGET_EXPLICIT, tiles=None, tile_radius=TILE_RADIUS, tile_margin=TILE_MARGIN, tile_max_mo=TILE_MAX_MO, tile_max_tri=TILE_MAX_TRI, tile_concurrency=TILE_CONCURRENCY, credit=True, no_export=False, no_edit=False, no_drive=False) -> dict:
     """Le dictionnaire de réglages `cfg` : identique dans la page autonome et dans <page>.config.json (mode modulaire),
@@ -1840,6 +1853,9 @@ def build_cfg(name: str, *, title="", rotate=ROTATE, hole=HOLE_RADIUS, hole_fade
         "zoneMarker": ZONE_MARKER_OLD.get(zone_marker, zone_marker) if ZONE_MARKER_OLD.get(zone_marker, zone_marker) in ZONE_MARKERS else "dot", "showSpawns": bool(show_spawns), "zoneCone": bool(zone_cone), "fly": bool(fly), "targetExplicit": bool(target_explicit),
         "zoneInfoDist": max(5.0, min(500.0, float(zone_info_dist))), "modelLazy": max(0.0, min(500.0, float(model_lazy))), "ambient": max(0.0, min(1.0, float(ambient))), "oarLight": max(0.0, min(3.0, float(oar_light))), "compass": bool(compass), "night": bool(night), "pulse": bool(pulse), "northDeg": float(north) % 360.0, "libUrl": str(lib_url or ""),
     }
+    trou = clean_sea_hole(sea_hole)      # 1.17.20 : clé présente seulement s'il y a un trou
+    if trou:
+        cfg["seaHole"] = trou
     if modular:
         cfg["zones"], cfg["zonesLive"] = [], ""
         if title:   # 1.4.7 : titre affiche dans l'onglet (facultatif) ; sans lui, le titre est le salon (room)
@@ -2580,9 +2596,12 @@ def write_config(cfg_path: pathlib.Path, name: str, kw):
     """Écrit <page>.config.json = le dictionnaire cfg de la page modulaire (carte comprise, zones exclues), JSON sans BOM."""
     cfg = build_cfg(name, **kw, modular=True)
     try:      # 1.17.16 : une region privee le reste quand sa page est refaite
-        mot = json.loads(cfg_path.read_text(encoding="utf-8-sig")).get("password")
+        avant = json.loads(cfg_path.read_text(encoding="utf-8-sig"))
+        mot, trou = avant.get("password"), clean_sea_hole(avant.get("seaHole"))
         if mot and "password" not in cfg:
             cfg["password"] = mot
+        if trou and kw.get("sea_hole") is None:      # 1.17.20 : son trou de mer aussi
+            cfg["seaHole"] = trou
     except (OSError, ValueError, AttributeError):
         pass
     ecrire_avec_bak(cfg_path, json.dumps(cfg, ensure_ascii=False, indent=1).encode("utf-8"))   # 1.13.13 : ancien fichier garde en .bak s'il change
@@ -2591,7 +2610,7 @@ def write_config(cfg_path: pathlib.Path, name: str, kw):
 
 # --update : option de la ligne de commande (dest argparse) -> clés de la config qu'elle remplace. Les autres clés de la config existante sont gardées telles quelles.
 MAJ_KEYS = {
-    "rotate": ("rotate",), "hole": ("hole",), "hole_fade": ("holeFade",), "hole_x": ("holeX",), "hole_z": ("holeZ",), "wave": ("wave",), "sea_y": ("seaY",), "sea_m": ("seaM",), "water_from": ("seaM",),
+    "rotate": ("rotate",), "hole": ("hole",), "hole_fade": ("holeFade",), "hole_x": ("holeX",), "hole_z": ("holeZ",), "wave": ("wave",), "sea_y": ("seaY",), "sea_m": ("seaM",), "sea_hole": ("seaHole",), "water_from": ("seaM",),
     "zoom": ("zoom",), "cam_dir": ("camDir",), "target": ("target", "targetExplicit"), "foliage_cutout": ("foliageCutout",), "sea_color": ("seaColor",),
     "sky_color": ("skyColor",), "sea_segments": ("seaSegments",), "walk": ("walk",), "eye_height": ("eyeHeight",), "walk_speed": ("walkSpeed",),
     "walk_ignore": ("walkIgnore",), "solid_materials": ("solidMaterials",), "names": ("names",), "presence_url": ("presenceUrl",), "chat": ("chat",), "chat_fade": ("chatFade",), "profile": ("profile",),
@@ -2637,6 +2656,9 @@ def merge_maj_cfg(old: dict, new: dict, explicit) -> tuple:
     if "seaY" in keys and "seaM" not in keys and "seaM" in out:      # 1.10.26 : --sea-y explicite : la mer revient au repère de la page, seaM disparaît
         changes.append(("seaM", out["seaM"], None))
         out.pop("seaM")
+    if "seaHole" in keys and "seaHole" not in new and "seaHole" in old:     # 1.17.20 : --sea-hole 0 0 0 : plus de trou
+        changes.append(("seaHole", old["seaHole"], None))
+        out.pop("seaHole")
     if "credit" in keys and "credit" not in new and "credit" in old:     # 1.10.13 : --credit explicite : la clé disparaît (le défaut est « avec l'icône »)
         changes.append(("credit", old["credit"], True))
         out.pop("credit", None)
@@ -2858,6 +2880,7 @@ def main():
     ap.add_argument("--wave", type=float, default=WAVE_AMP, help=_tr("py.glb2html.amplitude_vagues_0_10"))
     ap.add_argument("--sea-y", type=float, default=SEA_Y, help=_tr("py.glb2html.hauteur_mer_150_60"))
     ap.add_argument("--sea-m", type=float, default=None, metavar="M", help=_tr("py.glb2html.help.sea_m"))
+    ap.add_argument("--sea-hole", type=float, nargs=3, default=None, metavar=("X", "Z", "R"), help=_tr("py.glb2html.help.sea_hole"))
     ap.add_argument("--water-from", metavar="OAR", help=_tr("py.glb2html.help.water_from"))
     ap.add_argument("--zoom", type=float, default=ZOOM_RATIO, help=_tr("py.glb2html.ratio_de_cadrage_1_cadrage_auto"))
     ap.add_argument("--cam-dir", type=vec3, default=CAM_DIR, help=_tr("py.glb2html.direction_camera_x_y_z"))
@@ -3039,7 +3062,7 @@ def main():
             sea_m_val = clamp(eau, -50, 250)
             print(_tr("py.glb2html.mer_auto_lue_dans_le_glb", eau))
     kw = dict(rotate=a.rotate, hole=clamp(a.hole, 30, 600), hole_fade=max(0.0, a.hole_fade), hole_x=a.hole_x, hole_z=a.hole_z, wave=clamp(a.wave, 0, 10),
-              sea_y=clamp(a.sea_y, -150, 60), sea_m=sea_m_val, zoom=clamp(a.zoom, 0.05, 100), cam_dir=a.cam_dir, target=a.target,
+              sea_y=clamp(a.sea_y, -150, 60), sea_m=sea_m_val, sea_hole=a.sea_hole, zoom=clamp(a.zoom, 0.05, 100), cam_dir=a.cam_dir, target=a.target,
               foliage_cutout=clamp(a.foliage_cutout, 0, 0.5), sea_color=a.sea_color, sky_color=a.sky_color, sea_segments=int(clamp(a.sea_segments, 8, 1000)), walk=a.walk, walk_ignore=a.walk_ignore, solid_materials=a.solid_materials, zones_live=a.zones_live or "", map_entries=map_arg, map_url=a.map_url, names=a.names, presence_url=a.presence_url, room=a.room, chat=a.chat, chat_fade=clamp(a.chat_fade, 0, 3600), zones=zones_arg, profile=a.profile, spectate=a.spectate, panel=a.panel, eye_height=clamp(a.eye_height, 0.3, 5), walk_speed=clamp(a.walk_speed, 0.5, 30),
               sea_enabled=a.sea_enabled, anim_enabled=a.anim_enabled, retina=a.retina, light=a.light, merge_static=a.merge_static, credit=a.credit, no_export=a.no_export, no_edit=a.no_edit, no_drive=a.no_drive, title=a.title,
               zone_marker=a.zone_marker, show_spawns=a.show_spawns, zone_cone=a.zone_cone, fly=a.fly, zone_info_dist=clamp(a.zone_info_dist, 5, 500), model_lazy=clamp(a.model_lazy, 0, 500), ambient=clamp(a.ambient, 0, 1), oar_light=clamp(a.oar_light, 0, 3), compass=a.compass, night=a.night, pulse=a.pulse, north=a.north, lib_url=clean_lib_url(a.lib_url)[0], make_default=a.default,

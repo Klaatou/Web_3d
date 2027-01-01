@@ -654,6 +654,7 @@ let arrive = async () => {
   else viewer.releaseAnchor();
   setTimeout(() => fade.classList.remove('on'), 150);
 };
+let merRegle = null, merFixe = null;   // 1.17.20 : la fenetre Mer du createur et les curseurs de Reglages montrent la meme chose
 let zonesImgs = null;   // 1.17.18 : images posees en mode « Zones », telechargees avec le fichier
 const toastEl = document.getElementById('toast'); let toastT = 0;
 const toast = (t, ms) => { toastEl.textContent = t; toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { toastEl.hidden = true; }, ms || 6000); };   // 1.15.109 : 6 s (4 s avant)
@@ -1645,8 +1646,8 @@ if (C.panel !== false) {
   ob.title = tr('page.win.o.tip');   // v41 : bulle (rôle et touche)
   const key = 'glb2html_opts_' + (C.room || 'x');
   const base = { retina: !!C.retina, sea: !!C.sea, anim: !!C.anim, wave: Number(C.wave), seaM: Number.isFinite(C.seaM) ? C.seaM : null, metal: viewer.cfg.metalEnv, oarLight: (k => typeof k === 'number' && Number.isFinite(k) ? Math.round(Math.min(3, Math.max(0, k)) * 100) : 20)(viewer.cfg.oarLight), oarMax: viewer.oarLightMax(), oarRange: viewer.cfg.oarRange || 1 };   // 1.15.99 : oarLight : dosage des lumières de l'OAR en % ; 1.15.104 : départ = clé oarLight de NOM.config.json (--oar-light, facteur 0 à 3)   // seaM : hauteur de la mer choisie dans Réglages (repère de la région), null = celle de la page
-  const st = Object.assign({}, base);
-  try { const s = JSON.parse(localStorage.getItem(key) || '{}'); if (typeof s.retina === 'boolean') st.retina = s.retina; if (C.sea && typeof s.sea === 'boolean') st.sea = s.sea; if (typeof s.anim === 'boolean') st.anim = s.anim; if (Number.isFinite(s.wave)) st.wave = Math.min(10, Math.max(0, s.wave)); if (Number.isFinite(s.seaM)) st.seaM = Math.min(250, Math.max(-50, s.seaM)); if (Number.isFinite(s.metal)) st.metal = Math.min(200, Math.max(0, s.metal)); if (Number.isFinite(s.oarLight) && (s.ol === 2 || s.oarLight !== 100)) st.oarLight = Math.min(300, Math.max(0, s.oarLight)); if (Number.isInteger(s.oarMax)) st.oarMax = Math.min(viewer.oarLightCap, Math.max(1, s.oarMax)); if (Number.isFinite(s.oarRange)) st.oarRange = Math.min(5, Math.max(1, s.oarRange)); } catch (e) {}
+  const st = Object.assign({}, base), MER = ['sea', 'anim', 'wave', 'seaM'];   // 1.17.20 : b : valeurs de la region au moment ou le visiteur a regle : si le createur les a changees depuis, les siennes l'emportent
+  try { const s = JSON.parse(localStorage.getItem(key) || '{}'); if (s.b) for (const k of MER) if (s.b[k] !== base[k]) delete s[k]; if (typeof s.retina === 'boolean') st.retina = s.retina; if (C.sea && typeof s.sea === 'boolean') st.sea = s.sea; if (typeof s.anim === 'boolean') st.anim = s.anim; if (Number.isFinite(s.wave)) st.wave = Math.min(10, Math.max(0, s.wave)); if (Number.isFinite(s.seaM)) st.seaM = Math.min(250, Math.max(-50, s.seaM)); if (Number.isFinite(s.metal)) st.metal = Math.min(200, Math.max(0, s.metal)); if (Number.isFinite(s.oarLight) && (s.ol === 2 || s.oarLight !== 100)) st.oarLight = Math.min(300, Math.max(0, s.oarLight)); if (Number.isInteger(s.oarMax)) st.oarMax = Math.min(viewer.oarLightCap, Math.max(1, s.oarMax)); if (Number.isFinite(s.oarRange)) st.oarRange = Math.min(5, Math.max(1, s.oarRange)); } catch (e) {}
   try { const g = parseFloat(localStorage.getItem(METAL_KEY)); if (Number.isFinite(g)) st.metal = Math.min(200, Math.max(0, g)); } catch (e) {}   // 1.15.232 : reflets choisis par le visiteur : pour tout le site
   const mk = (tag, props) => Object.assign(document.createElement(tag), props || {});
   // 1.15.286 : zones encadrees (Z.nom) ; un detail entre parentheses a la fin d'un libelle n'est plus affiche : il passe dans la bulle « ? » de la ligne (survol, clic ou doigt)
@@ -1687,10 +1688,13 @@ if (C.panel !== false) {
   const rgOarN = mk('input', { type: 'range', id: 'visOarMax', min: 1, max: viewer.oarLightCap, step: 1 }), vOarN = mk('span'), wOarN = mk('label');   // 1.15.268 : nombre de lumières de l'OAR allumées ensemble
   const rgOarR = mk('input', { type: 'range', id: 'visOarRange', min: 1, max: 5, step: 0.25 }), vOarR = mk('span'), wOarR = mk('label');   // 1.15.294 : portée des lumières de l'OAR, multipliée
   const rgSea = mk('input', { type: 'range', min: -50, max: 250, step: 0.5 }), vSea = mk('span');   // v1.9.15 : hauteur de la mer (repère de la région)
-  const save = () => { try { localStorage.setItem(key, JSON.stringify(Object.assign({ ol: 2 }, st))); } catch (e) {} };   // ol : 1.16.42 : 100 % enregistre avant n'etait que l'ancien defaut
+  const save = () => { try { localStorage.setItem(key, JSON.stringify(Object.assign({ ol: 2, b: Object.fromEntries(MER.map(k => [k, base[k]])) }, st))); } catch (e) {} };   // ol : 1.16.42 : 100 % enregistre avant n'etait que l'ancien defaut
   const sync = () => { cbRetina.checked = st.retina; cbSea.checked = st.sea; cbAnim.checked = st.anim; cbAnim.disabled = !st.sea; rgWave.value = st.wave; vWave.textContent = Number(st.wave).toFixed(1); rgWave.disabled = !st.sea;
     const sm = Number.isFinite(viewer.cfg.seaM) ? viewer.cfg.seaM : Number(viewer.cfg.seaY) - viewer.seaShift(); rgSea.value = sm; vSea.textContent = tr('page.opt.seaY.m', sm.toFixed(1)); rgSea.disabled = !st.sea; rgMetal.value = st.metal; vMetal.textContent = tr('page.opt.metal.pct', st.metal); rgOar.value = st.oarLight; vOar.textContent = tr('page.opt.metal.pct', st.oarLight); wOarN.hidden = wOarR.hidden = wOar.hidden = !viewer.oarLightCount(); rgOarR.value = st.oarRange; vOarR.textContent = '× ' + st.oarRange; zoneSync(); rgOarN.value = st.oarMax; vOarN.textContent = st.oarMax; if (qualSync) qualSync(); if (oarFxSync) oarFxSync(); };
   const apply = () => { viewer.setCfg({ retina: st.retina, sea: st.sea, anim: st.anim, wave: st.wave, seaM: st.seaM, metalEnv: st.metal, oarLight: st.oarLight / 100, oarRange: st.oarRange }); viewer.oarLightMax(st.oarMax); sync(); save(); };
+  { let memo = null; const prend = p => { for (const k of MER) if (k in p) st[k] = k === 'seaM' ? (Number.isFinite(p[k]) ? p[k] : null) : p[k]; };   // 'memo' : retient les choix du createur visiteur ; null : les remet
+    merRegle = p => { if (p === 'memo') { memo = Object.fromEntries(MER.map(k => [k, st[k]])); return; } if (p === null) { if (memo) { Object.assign(st, memo); memo = null; viewer.setCfg({ sea: st.sea, anim: st.anim, wave: st.wave, seaM: st.seaM }); } } else prend(p); sync(); };
+    merFixe = p => { for (const k of MER) if (k in p) base[k] = k === 'seaM' ? (Number.isFinite(p[k]) ? p[k] : null) : p[k]; if (memo) for (const k of MER) if (k in p) memo[k] = base[k]; prend(p); save(); sync(); }; }
   cbRetina.onchange = () => { st.retina = cbRetina.checked; apply(); };
   cbSea.onchange = () => { st.sea = cbSea.checked; apply(); };   // v52 : afficher / masquer la mer
   cbAnim.onchange = () => { st.anim = cbAnim.checked; apply(); };
@@ -3679,11 +3683,48 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     el('button', { type: 'button', textContent: tr('page.zed.close'), onclick: zsFerme }).dataset.act = 'scclose'; w.scrollTop = haut;
   };
   const zsOuvre = async () => {
-    if (zsW) { zsFerme(); return; } if (zdF) { zdF.remove(); zdF = null; } const w = zsW = document.createElement('div'); w.id = 'zdForm'; w.className = 'zsW';
+    if (zsW) { zsFerme(); return; } mrFerme(); if (zdF) { zdF.remove(); zdF = null; } const w = zsW = document.createElement('div'); w.id = 'zdForm'; w.className = 'zsW';
     for (const t of ['pointerdown', 'mousedown', 'click', 'wheel']) w.addEventListener(t, e => e.stopPropagation()); await zsLit(); if (zsW !== w || !viewer.zonesMode) { if (zsW === w) zsW = null; return; } document.body.append(w); viewer.zonesScene(true); zsDessine();
   };
   const zsLoad = () => { if (!zsModif()) return ''; const n = zsNom(), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([zsTexte()], { type: 'application/json' })); a.download = n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return ' ' + tr('page.exportZones.ok', n); };
-  zonesImgs = async () => await zdMedZip() + zsLoad();
+  // 1.17.20 : fenetre Mer du mode « Zones » : les valeurs de NOM.config.json, essayees pour soi seul jusqu'a l'enregistrement. mrB : celles du fichier ; mrV : celles de la fenetre
+  const MR_K = ['sea', 'seaColor', 'seaM', 'anim', 'wave', 'hole', 'holeFade', 'holeX', 'holeZ', 'seaHole'], mrLa = typeof BOOT !== 'undefined' && !!BOOT && !!BOOT.config;
+  const mrLu = () => { const o = {}; for (const k of MR_K) o[k] = C[k] === undefined || C[k] === null ? undefined : C[k]; return JSON.parse(JSON.stringify(o)); };
+  let mrW = null, mrB = null, mrV = null;
+  const mrDiff = () => { const o = {}; if (mrV) for (const k of MR_K) if (JSON.stringify(mrV[k]) !== JSON.stringify(mrB[k])) o[k] = mrV[k]; return o; }, mrModif = () => Object.keys(mrDiff()).length ? 1 : 0;
+  const mrGuide = () => { const L = []; if (mrW && mrV.sea) { const c = viewer.seaCenter; if (mrV.seaHole) L.push([mrV.seaHole.x, mrV.seaHole.z, mrV.seaHole.radius]); if (mrV.anim) L.push([mrV.holeX + c[0], mrV.holeZ + c[1], mrV.hole]); } viewer.merGuide(L); };
+  const mrMet = p => { Object.assign(mrV, p); const q = {}; for (const k of Object.keys(p)) q[k] = p[k] === undefined ? null : p[k]; viewer.setCfg(q); if (merRegle) merRegle(q); mrGuide(); mpSync(); };
+  const mrFerme = () => { if (!mrW) return; mrW.remove(); mrW = null; viewer.merGuide(null); if (!mrModif()) { mrV = null; if (merRegle) merRegle(null); } };
+  const mrNum = (v, lo, hi) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v * 100) / 100)) : null; };
+  const mrVise = () => { const p = viewer.merVise(); if (!p) toast(tr('page.zed.pt.nothing'), 8000); return p; };
+  const mrDessine = () => {
+    const w = mrW; if (!w) return; const haut = w.scrollTop; w.textContent = ''; const el = (n, o) => { const e = Object.assign(document.createElement(n), o || {}); w.append(e); return e; }, t = (k, ...a) => tr('page.zed.sea.' + k, ...a);
+    const champ = (k, type, v, met, o) => { const l = el('label', { className: type === 'checkbox' ? 'zdB' : '' }), sp = Object.assign(document.createElement('span'), { textContent: t(k) }), i = Object.assign(document.createElement('input'), { type }, o || {}); i.dataset.k = k; if (type === 'checkbox') i.checked = v; else i.value = v; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') i.blur(); }; const f = () => { if (type === 'number' && i.value === '') return; met(type === 'checkbox' ? i.checked : type === 'number' ? mrNum(i.value, o.min, o.max) : i.value); }; if (type !== 'checkbox') i.oninput = f; i.onchange = () => { f(); if (type !== 'color') mrDessine(); }; l.append(...(type === 'checkbox' ? [i, sp] : [sp, i])); };
+    const bt = (a, k, f) => { el('button', { type: 'button', textContent: t(k), onclick: () => { f(); mrDessine(); } }).dataset.act = a; }, note = k => el('div', { className: 'zdN', textContent: t(k) }), titre = k => { el('div', { className: 'mpT', textContent: t(k) }).style.marginTop = '10px'; };
+    el('div', { className: 'mpT', textContent: t('title') }); note('hint'); champ('show', 'checkbox', mrV.sea, v => mrMet({ sea: v }));
+    if (mrV.sea) {
+      champ('color', 'color', '#' + (Number(mrV.seaColor) || 0).toString(16).padStart(6, '0'), v => mrMet({ seaColor: parseInt(v.slice(1), 16) })); champ('level', 'number', viewer.merNiveau(), v => mrMet({ seaM: v }), { min: -50, max: 250, step: 0.1 }); bt('merlevel', 'aim', () => { const p = mrVise(); if (p) mrMet({ seaM: mrNum(p.m, -50, 250) }); });
+      champ('waves', 'checkbox', mrV.anim, v => mrMet({ anim: v }));
+      if (mrV.anim) { champ('wave', 'number', mrV.wave, v => mrMet({ wave: v }), { min: 0, max: 10, step: 0.1 }); champ('calm', 'number', mrV.hole, v => mrMet({ hole: v }), { min: 30, max: 600, step: 5 }); champ('fade', 'number', mrV.holeFade, v => mrMet({ holeFade: v }), { min: 0, max: 200, step: 5 }); bt('mercalm', 'calmhere', () => { const p = mrVise(); if (p) mrMet({ holeX: p.cx, holeZ: p.cz }); }); }
+      titre('hole'); const h = mrV.seaHole; if (!h) note('holehint'); bt('merhole', h ? 'holemove' : 'holehere', () => { const p = mrVise(); if (p) mrMet({ seaHole: { x: p.x, z: p.z, radius: h ? h.radius : 5 } }); });
+      if (h) {
+        champ('radius', 'number', h.radius, v => mrMet({ seaHole: Object.assign({}, mrV.seaHole, { radius: v }) }), { min: 0.5, max: 600, step: 0.5 }); const r = el('div', { className: 'zsR' });
+        for (const [a, s, f, d] of [['merl', '\u2190', 0, -1], ['merf', '\u2191', 1, 0], ['merb', '\u2193', -1, 0], ['merr', '\u2192', 0, 1]]) { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: s, title: t('step'), onclick: e => { const q = viewer.merPas(f, d, e.ctrlKey ? 0.1 : 0.5), g = mrV.seaHole; mrMet({ seaHole: { x: Math.round((g.x + q[0]) * 1000) / 1000, z: Math.round((g.z + q[1]) * 1000) / 1000, radius: g.radius } }); } }); b.dataset.act = a; b.setAttribute('aria-label', t('step') + ' ' + s); b.style.flex = '1'; r.append(b); }
+        bt('merholedel', 'holedel', () => mrMet({ seaHole: undefined }));
+      }
+    }
+    const u = el('button', { type: 'button', textContent: t('undo'), hidden: !mrModif(), onclick: () => { mrMet(Object.assign({}, mrB)); mrDessine(); } }); u.dataset.act = 'merundo'; el('button', { type: 'button', textContent: tr('page.zed.close'), onclick: () => { mrFerme(); mpSync(); } }).dataset.act = 'merclose'; w.scrollTop = haut;
+  };
+  const mrOuvre = () => {
+    if (mrW) { mrFerme(); mpSync(); return; } if (zdF) { zdF.remove(); zdF = null; } zsFerme(); const w = mrW = document.createElement('div'); w.id = 'zdForm'; w.className = 'zsW'; for (const t of ['pointerdown', 'mousedown', 'click', 'wheel']) w.addEventListener(t, e => e.stopPropagation()); document.body.append(w);
+    if (!mrV) { mrB = mrLu(); mrV = JSON.parse(JSON.stringify(mrB)); if (merRegle) merRegle('memo'); mrMet(Object.assign({}, mrB, mrV)); } mrGuide(); mrDessine(); mpSync();
+  };
+  const mrNom = () => decodeURIComponent(BOOT.config.split('/').pop());
+  const mrFait = () => { const d = mrDiff(); for (const k of Object.keys(d)) if (d[k] === undefined) delete C[k]; else C[k] = d[k]; if (merFixe) merFixe(d); mrB = mrLu(); if (mrW) mrDessine(); else mrV = null; };
+  const mrLoad = async () => {   // sans acces au dossier : le fichier du site, avec la mer changee, est telecharge
+    if (!mrModif()) return ''; const n = mrNom(); try { const r = await fetch(BOOT.config, { cache: 'no-store' }); if (!r.ok) throw new Error('http ' + r.status); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([cfgChange(await r.text(), mrDiff())], { type: 'application/json' })); a.download = n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return ' ' + tr('page.exportZones.ok', n); } catch (e) { console.log('[mer]', e); return ''; }
+  };
+  zonesImgs = async () => await zdMedZip() + zsLoad() + await mrLoad();
   // 1.17.11 : le meme pave pour les zones (createur) : sans zone choisie, un mode d'emploi ; ensuite les fleches. Refait seulement quand la zone choisie change : un bouton tenu ne disparait pas sous le doigt
   let zdKey = null, zB = {}, zdBusy = false, zdDir = null;
   const zdBuild = I => {
@@ -3709,11 +3750,12 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
       const s = document.createElement('select'); s.id = 'zdAdd'; s.className = 'mpS'; s.append(new Option(tr('page.zed.add'), '')); for (const g of viewer.zonesGenres) s.append(new Option(tr('page.zed.g.' + g), g));
       s.onpointerdown = e => e.stopPropagation(); s.onkeydown = e => e.stopPropagation(); s.onchange = () => { const g = s.value; s.value = ''; s.blur(); if (g && viewer.zonesAjoute(g)) { if (zdF) zdF.remove(); zdF = null; mpSync(); zdF = zdFiche(); } }; mp.append(s);
       b(tr('page.zed.imgs'), 'w', 'imgs', () => {}).addEventListener('click', () => zdFile(true, L => zdImages(L)));   // 1.17.18 : au relachement : le choix d'un fichier demande un vrai clic
+      if (mrLa) b(tr('page.zed.sea'), 'w', 'mer', () => {}).addEventListener('click', () => mrOuvre());   // 1.17.20
       if (C.scenesUrl) b(tr('page.zed.scn'), 'w', 'scenes', () => {}).addEventListener('click', () => zsOuvre());   // 1.17.19
       b('', 'w', 'undel', () => viewer.zonesRend());
     }
     const s = b('', 'w', 'save', () => {}); s.addEventListener('click', zdSave);   // au relachement : le choix du dossier demande un vrai clic
-    b(tr('page.zed.close'), 'w', 'close', () => { const n = viewer.zonesInfo().modif + zsModif(); viewer.zonesMode = false; if (n) toast(tr('page.zed.left', n), 9000); });
+    b(tr('page.zed.close'), 'w', 'close', () => { const n = viewer.zonesInfo().modif + zsModif() + mrModif(); viewer.zonesMode = false; if (n) toast(tr('page.zed.left', n), 9000); });
   };
   // 1.17.12 : fiche de reglages : une fenetre a part, ses champs viennent du moteur ; chaque valeur s'applique en quittant le champ, une couleur ou un nombre pendant le reglage
   let zdF = null;
@@ -3735,20 +3777,20 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
   };
   const zdSync = () => {
     const I = viewer.zonesInfo(), k = [I.id, I.link, I.turn, I.light].join('|');
-    if (zsW && I.id) zsFerme(); document.getElementById('zdMire').hidden = !I.light;
+    if (zsW && I.id) zsFerme(); if (mrW && I.id) mrFerme(); document.getElementById('zdMire').hidden = !I.light && !mrW;
     if (zdF && (zdF.dataset.id !== I.id || zdF.dataset.sw !== String(I.sweep > 0))) { zdF.remove(); zdF = I.id ? zdFiche() : null; }
     if (zdF) { const m = zdF.querySelector('#zdMiss'), t = (viewer.zonesFiche() || {}).manque ? tr('page.zed.missing') : ''; if (m && m.textContent !== t) m.textContent = t; }
     if (k !== zdKey) { zdKey = k; zdBuild(I); document.getElementById('nameTag').hidden = true; mp.hidden = false; mpPlace(); }
     const d = viewer.zonesFine ? '1\u00b0' : '15\u00b0', pr = (x, v) => { if (x) x.setAttribute('aria-pressed', v ? 'true' : 'false'); }, txt = (x, v) => { if (x && x.textContent !== v) x.textContent = v; };
     txt(zB.turnl, '\u27f2 ' + d); txt(zB.turnr, '\u27f3 ' + d); pr(zB.precis, viewer.zonesFine); pr(zB.aim, viewer.zonesAim); if (zB.reset) zB.reset.hidden = !I.moved; if (zB.undel) { zB.undel.hidden = !I.sup; if (I.sup) txt(zB.undel, tr('page.zed.undel', I.sup)); } if (I.id) txt(mp.querySelector('.mpT'), tr('page.zed.title', I.name));
     if (zB.aim) txt(zB.aim, I.sweep ? tr('page.zed.pt.move', Math.max(0, I.pt) + 1) : tr('page.zed.aim')); if (zB.ptdel) { zB.ptdel.hidden = I.pt < 0; if (I.pt >= 0) txt(zB.ptdel, tr('page.zed.pt.del', I.pt + 1)); }
-    const nb = I.modif + zsModif(); zB.save.hidden = !nb; txt(zB.save, zdBusy ? tr('page.zed.saving') : tr('page.zed.save', nb));
+    const nb = I.modif + zsModif() + mrModif(); zB.save.hidden = !nb; txt(zB.save, zdBusy ? tr('page.zed.saving') : tr('page.zed.save', nb));
   };
   // enregistrer : dans le dossier de la region (Edge, Chrome ; https ou localhost), choisi une fois et retenu par le navigateur ; ancien fichier garde en NOM.zones.bak.json ; ailleurs : telechargement
   const zdDb = (mode, fn) => new Promise((res, rej) => { const o = indexedDB.open('web3d_dirs', 1); o.onupgradeneeded = () => o.result.createObjectStore('dirs'); o.onerror = () => rej(o.error);
     o.onsuccess = () => { try { const x = o.result.transaction('dirs', mode), q = fn(x.objectStore('dirs')); x.oncomplete = () => { o.result.close(); res(q && q.result); }; x.onerror = x.onabort = () => { o.result.close(); rej(x.error); }; } catch (e) { o.result.close(); rej(e); } }; });
   const zdLoad = async why => {
-    if (!viewer.zonesInfo().modif) { toast(why + zsLoad(), 20000); return; }   // 1.17.19 : seules les scenes ont change
+    if (!viewer.zonesInfo().modif) { toast(why + zsLoad() + await mrLoad(), 20000); return; }   // 1.17.19 : seules les scenes, ou la mer, ont change
     const r = await viewer.zonesExport(); if (!r || !r.data) { toast(tr('page.exportZones.fail'), 12000); return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.data], { type: 'application/json' })); a.download = r.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     toast(why + ' ' + tr('page.exportZones.ok', r.name) + await zonesImgs(), 20000);
@@ -3763,17 +3805,23 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     if (!dir) { toast(tr('page.zed.pick', temoin), 9000); dir = await window.showDirectoryPicker({ id: 'web3d-region', mode: 'readwrite' }); }
     return dir;
   };
+  // 1.17.20 (1.17.16 pour le mot de passe) : NOM.config.json : seules les valeurs de P changent dans le texte du fichier (undefined : la cle est retiree) ; verifie ; un fichier inhabituel est reecrit en entier
+  const cfgChange = (txt, P) => {
+    const bom = txt.startsWith('\ufeff') ? '\ufeff' : '', t = txt.slice(bom.length), j = JSON.parse(t); if (!j || typeof j !== 'object' || Array.isArray(j)) throw new Error('format');
+    const veut = Object.assign({}, j); for (const k of Object.keys(P)) if (P[k] === undefined) delete veut[k]; else veut[k] = P[k];
+    const tri = o => JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]])); let n = t, vide = !Object.keys(j).length;
+    for (const k of Object.keys(P)) {
+      const v = '("(?:[^"\\\\]|\\\\.)*"|\\{[^{}]*\\}|[\\w.+-]+)', re = new RegExp('("' + k + '"\\s*:\\s*)' + v);
+      if (P[k] === undefined) n = n.replace(new RegExp('\\s*"' + k + '"\\s*:\\s*' + v + '\\s*,'), '').replace(new RegExp(',\\s*"' + k + '"\\s*:\\s*' + v), '');
+      else if (re.test(n)) n = n.replace(re, (m, a) => a + JSON.stringify(P[k])); else { n = n.replace('{', () => '{\n "' + k + '": ' + JSON.stringify(P[k]) + (vide ? '' : ',')); vide = false; }
+    }
+    let ok = false; try { ok = tri(JSON.parse(n)) === tri(veut); } catch (e) {} return bom + (ok ? n : JSON.stringify(veut, null, 1));
+  };
   // 1.17.16 : region privee : le createur change le mot de passe de NOM.config.json depuis la page
   { const bt = document.getElementById('privBtn'), la = typeof PRIVE !== 'undefined' && typeof BOOT !== 'undefined' && !!BOOT; let pn = null, occupe = false;
     const maj = () => { bt.hidden = !(la && viewer.walking && viewer.isCreator); if (bt.hidden && pn) { pn.remove(); pn = null; } };
     const nom = () => decodeURIComponent(BOOT.config.split('/').pop()), el = (n, o) => Object.assign(document.createElement(n), o || {});
-    // seule la valeur de « password » change dans le texte du fichier ; verifie ; un fichier inhabituel est reecrit en entier
-    const change = (txt, v) => {
-      const bom = txt.startsWith('\ufeff') ? '\ufeff' : '', t = txt.slice(bom.length), j = JSON.parse(t); if (!j || typeof j !== 'object' || Array.isArray(j)) throw new Error('format');
-      const veut = Object.assign({}, j, { password: v }), tri = o => JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]])), re = /("password"\s*:\s*)("(?:[^"\\]|\\.)*"|[\w.+-]+)/;
-      const n = re.test(t) ? t.replace(re, (m, a) => a + JSON.stringify(v)) : t.replace('{', '{\n "password": ' + JSON.stringify(v) + (Object.keys(j).length ? ',' : ''));
-      let ok = false; try { ok = tri(JSON.parse(n)) === tri(veut); } catch (e) {} return bom + (ok ? n : JSON.stringify(veut, null, 1));
-    };
+    const change = (txt, v) => cfgChange(txt, { password: v });
     const carte = async () => { try { const d = await (await fetch('regions.json', { cache: 'no-store' })).json(); return (Array.isArray(d) ? d : d.regions || []).some(e => { try { return new URL(e.url, location.href).searchParams.get('region') === BOOT.name && new URL(e.url, location.href).origin === location.origin; } catch (x) { return false; } }); } catch (e) { return false; } };
     const ecrit = async (mot, dit) => {   // mot vide : region ouverte
       if (occupe) return; occupe = true; const v = mot ? PRIVE.brouille(mot) : '', f = nom(), main = () => dit(tr('page.priv.hand', f, '"password": "' + v + '"'));
@@ -3797,7 +3845,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     if (la && PRIVE.net(C.password)) setInterval(async () => { if (occupe) return; try { const q = await fetch(BOOT.config, { cache: 'no-store' }); if (!q.ok) return; const p = PRIVE.net((await q.json()).password); if (occupe || p === PRIVE.net(C.password)) return; if (!p || PRIVE.bon(p, PRIVE.lu())) C.password = p; else location.reload(); } catch (e) {} }, 60000);
   }
   const zdSave = async () => {
-    const quoi = viewer.zonesInfo().modif, sc = zsModif(); if (zdBusy || !(quoi || sc)) return; zdBusy = true; zdSync();
+    const quoi = viewer.zonesInfo().modif, sc = zsModif(), me = mrModif(); if (zdBusy || !(quoi || sc || me)) return; zdBusy = true; zdSync();
     const nom = viewer.zonesNom(), neuf = !C.zonesFile && !C.zonesLive && !!C.zonesNew, cle = zdCle(), temoin = neuf ? nom.replace(/\.zones\.json$/, '.config.json') : nom;   // 1.17.12 : region sans zones : le dossier se reconnait a son NOM.config.json
     try {
       if (typeof window.showDirectoryPicker !== 'function') return await zdLoad(tr('page.zed.noapi'));
@@ -3807,9 +3855,17 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
         sf = zsNom(); try { sold = await lis(sf); } catch (e) { if (e.name !== 'NotFoundError') throw e; } let j = null; try { j = JSON.stringify(sold === null ? [] : JSON.parse(sold.replace(/^\ufeff/, ''))); } catch (e) {}
         if (j !== zsBase) { toast(tr('page.zed.scn.unlike', sf, dir.name), 15000); return; }
       }
+      const mf = me ? mrNom() : '', cu = me ? new URL(BOOT.config, location.href).href : ''; let mold = '', mt = ''; if (me) {   // 1.17.20 : la mer, dans NOM.config.json ; lu et prepare avant toute ecriture
+        try { mold = await lis(mf); } catch (e) { if (e.name !== 'NotFoundError') throw e; zdDir = null; toast(tr('page.zed.wrong', mf, dir.name), 12000); return; }
+        try { mt = cfgChange(mold, mrDiff()); } catch (e) { toast(tr('page.zed.scn.bad', mf), 12000); return; }
+      }
+      const ecritMer = async () => { await zdWrite(dir, bk(mf), mold); await zdWrite(dir, mf, mt); mrFait(); };
       const bk = n => n.replace(/\.json$/i, '') + '.bak.json', ecritSc = async () => { const t = zsTexte(); if (sold !== null) await zdWrite(dir, bk(sf), sold); await zdWrite(dir, sf, t); zsBase = JSON.stringify(zsL); if (zsW) zsDessine(); return t; };
       const siteA = async (u, t) => { try { const q = await fetch(u, { cache: 'no-store' }); return q.ok && (await q.text()) === t; } catch (e) { return false; } };
-      if (!quoi) { const t = await ecritSc(); zdDir = dir; try { await zdDb('readwrite', s => s.put(dir, cle)); } catch (e) {} toast(tr('page.zed.scn.saved', sf, dir.name) + (await siteA(zsUrl(), t) ? '' : ' ' + tr('page.zed.notyet', sf)), 15000); return; }
+      if (!quoi) {
+        const F = [], dit = []; let su = ''; if (sc) { su = await ecritSc(); dit.push(tr('page.zed.scn.saved', sf, dir.name)); } if (me) { await ecritMer(); dit.push(tr('page.zed.sea.saved', mf, dir.name)); } zdDir = dir; try { await zdDb('readwrite', s => s.put(dir, cle)); } catch (e) {}
+        toast(dit.join(' '), 15000); if (sc && !(await siteA(zsUrl(), su))) F.push(sf); if (me && !(await siteA(cu, mt))) F.push(mf); if (F.length) toast(dit.join(' ') + ' ' + tr('page.zed.notyet', F.join(', ')), 15000); else if (me && C.chat && viewer.getPresence().peers.length) viewer.sendChat(tr('page.zed.f5')); return;
+      }
       let r, im = []; try { r = viewer.zonesEcrit(old === null ? '[]' : old); } catch (e) { console.log('[zones]', e); zdDir = null; toast(tr('page.zed.unlike', nom, dir.name), 15000); return; }
       im = await zdMedias(dir); if (im.length) r = viewer.zonesEcrit(old === null ? '[]' : old);   // 1.17.18 : les images d'abord ; une image renommee : le fichier des zones le dit
       const bak = nom.replace(/\.json$/i, '') + '.bak.json'; if (old !== null) await zdWrite(dir, bak, old); await zdWrite(dir, nom, r.txt);
@@ -3817,10 +3873,11 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
       let st = ''; if (sc) {   // une zone neuve dont le nom etait pris : les scenes disent le nouveau
         const N = r.noms || {}; if (Object.keys(N).length) for (const o of zsL) if (zsObj(o) && Array.isArray(o.do)) o.do = o.do.map(t => { const m = /^(\s*light\s+)([^@\s#][^\s#]*)(.*)$/i.exec(t); return m ? m[1] + m[2].split(',').map(x => Object.prototype.hasOwnProperty.call(N, x) ? N[x] : x).join(',') + m[3] : t; }); st = await ecritSc();
       }
-      viewer.zonesSaved(); if (neuf) C.zonesFile = C.zonesNew; const vus = im.slice(0, 4).join(', ') + (im.length > 4 ? '\u2026' : ''), fait = (old === null ? tr('page.zed.created', r.n, nom, dir.name) : tr('page.zed.saved', r.n, nom, dir.name, bak)) + (im.length ? ' ' + tr('page.zed.med.saved', vus) : '') + (sc ? ' ' + tr('page.zed.scn.saved', sf, dir.name) : ''); toast(fait, 15000); if (zdF && im.length) { zdF.remove(); zdF = zdFiche(); }
+      if (me) await ecritMer();
+      viewer.zonesSaved(); if (neuf) C.zonesFile = C.zonesNew; const vus = im.slice(0, 4).join(', ') + (im.length > 4 ? '\u2026' : ''), fait = (old === null ? tr('page.zed.created', r.n, nom, dir.name) : tr('page.zed.saved', r.n, nom, dir.name, bak)) + (im.length ? ' ' + tr('page.zed.med.saved', vus) : '') + (sc ? ' ' + tr('page.zed.scn.saved', sf, dir.name) : '') + (me ? ' ' + tr('page.zed.sea.saved', mf, dir.name) : ''); toast(fait, 15000); if (zdF && im.length) { zdF.remove(); zdF = zdFiche(); }
       // 1.17.12 : le site montre-t-il deja ce fichier ? oui : les visiteurs presents sont prevenus dans le chat ; non (copie a envoyer chez un hebergeur) : le dire
       let la = false; try { const q = await fetch(cle, { cache: 'no-store' }); la = q.ok && (await q.text()) === r.txt; } catch (e) {}
-      if (!la) toast(fait + ' ' + tr('page.zed.notyet', nom + (im.length ? ', ' + vus : '') + (sc ? ', ' + sf : '')), 20000); else if (C.chat && viewer.getPresence().peers.length) viewer.sendChat(tr('page.zed.f5'));
+      if (!la) toast(fait + ' ' + tr('page.zed.notyet', nom + (im.length ? ', ' + vus : '') + (sc ? ', ' + sf : '') + (me ? ', ' + mf : '')), 20000); else if (C.chat && viewer.getPresence().peers.length) viewer.sendChat(tr('page.zed.f5'));
     } catch (e) {
       if (e && e.name === 'AbortError') toast(tr('page.zed.abort')); else { console.log('[zones]', e); await zdLoad(tr('page.zed.denied')); }
     } finally { zdBusy = false; if (viewer.zonesMode) zdSync(); }
@@ -3828,7 +3885,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
   const mpSync = () => {
     if (viewer.zonesMode && !viewer.walking) viewer.zonesMode = false;
     if (viewer.zonesMode && !viewer.moving) { zdSync(); return; }
-    if (zdF) { zdF.remove(); zdF = null; } zsFerme(); document.getElementById('zdMire').hidden = true;
+    if (zdF) { zdF.remove(); zdF = null; } zsFerme(); mrFerme(); document.getElementById('zdMire').hidden = true;
     if (zdKey !== null) { zdKey = null; bTl = null; mpName = null; mp.hidden = true; mp.textContent = ''; }
     const on = !!viewer.moving;
     if (!on && viewer.adjusting) { avSync(); return; }

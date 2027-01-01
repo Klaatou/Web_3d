@@ -782,6 +782,8 @@ Several images dropped together make a slideshow.
 
 **To make the light of a spotlight move**: choose it, look at the floor or the wall, **Add a point to the sweep**, look elsewhere, start again. Speed: in **Settings**.
 
+**To set the sea**: **Menu**, **Zones**, **Sea…**: level, color, waves. A cellar is flooded? Aim at its floor, **Hole here**, set the radius. Then **Save**.
+
 **To change one**: choose it, then **Settings**. **Copy** makes a second one next to it, **Delete** removes it.
 
 **The Zones button is missing?** It takes `"Creator": true` in `NOM.config.json`, or the room key. **A mistake?** The previous file is next to it, under the name `NOM.zones.bak.json`.

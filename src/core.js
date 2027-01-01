@@ -364,6 +364,7 @@ const SEA_VERT = `
 uniform float uTime, uAmp, uHoleRadius, uHoleFade;
 uniform vec2 uHoleCenter;
 varying float vWave;
+varying vec2 vGap;
 void main(){
   vec3 pos = position;
   float edge = smoothstep(uHoleRadius - uHoleFade, uHoleRadius + uHoleFade, length(pos.xy - uHoleCenter));
@@ -373,12 +374,15 @@ void main(){
   float wave = ((w1 + w2) * uAmp + w3 * uAmp * 0.6) * edge;
   pos.z += wave;
   vWave = wave;
+  vGap = (modelMatrix * vec4(pos, 1.0)).xz;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
 }`;
 const SEA_FRAG = `
-uniform vec3 uColor;
+uniform vec3 uColor, uGap;
 varying float vWave;
+varying vec2 vGap;
 void main(){
+  if (uGap.z > 0.0 && distance(vGap, uGap.xy) < uGap.z) discard;
   gl_FragColor = vec4(uColor + vWave * 0.03, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -425,6 +429,10 @@ function createViewer(container, cfg0, loader) {
   // recentrage (décalage 0). seaShift() = ce décalage vertical ; seaYNow() = hauteur de la mer dans la scène.
   let modelShiftY = 0;
   const seaShift = () => modelShiftY;
+  // 1.17.20 : trou de la mer (cfg.seaHole : { x, z, radius }, repere des zones) : l'eau n'est pas dessinee dans ce cercle, et rien n'y flotte ; a ne pas confondre avec cfg.hole, la zone calme ou les vagues s'effacent
+  const seaGap = { value: new THREE.Vector3(0, 0, 0) };
+  function seaGapSet() { const h = cfg.seaHole, ok = !!h && [h.x, h.z, h.radius].every(Number.isFinite) && h.radius > 0; seaGap.value.set(ok ? h.x : 0, ok ? h.z : 0, ok ? Math.min(600, h.radius) : 0); }
+  const inSeaGap = (x, z) => seaGap.value.z > 0 && Math.hypot(x - seaGap.value.x, z - seaGap.value.y) < seaGap.value.z;
   const seaYNow = () => (Number.isFinite(cfg.seaM) ? cfg.seaM + seaShift() : cfg.seaY);
 
   const scene = new THREE.Scene();
@@ -492,12 +500,15 @@ function createViewer(container, cfg0, loader) {
             uTime: { value: 0 }, uAmp: { value: cfg.wave },
             uHoleRadius: { value: cfg.hole }, uHoleFade: { value: cfg.holeFade },
             uHoleCenter: { value: new THREE.Vector2(cfg.holeX, -cfg.holeZ) },
-            uColor: { value: new THREE.Color(cfg.seaColor) }
+            uColor: { value: new THREE.Color(cfg.seaColor) }, uGap: seaGap
           },
           vertexShader: SEA_VERT, fragmentShader: SEA_FRAG, side: THREE.FrontSide
         });
       } else {
         seaMat = new THREE.MeshStandardMaterial({ color: cfg.seaColor, roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide });
+        seaMat.onBeforeCompile = s => { s.uniforms.uGap = seaGap;
+          s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec2 vGap;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGap = (modelMatrix * vec4(position, 1.0)).xz;');
+          s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec3 uGap;\nvarying vec2 vGap;\nvoid main() {\n  if (uGap.z > 0.0 && distance(vGap, uGap.xy) < uGap.z) discard;'); };
       }
       seaMat.fog = false;
       // 1.15.298 : la mer reste a sa vraie hauteur. Avant (-2, -2) elle etait tiree vers la camera, d'autant plus que la vue est loin et rasante : rayures bleues sur le sol, puis sol
@@ -513,7 +524,7 @@ function createViewer(container, cfg0, loader) {
     }
     dirty = true;
   }
-  buildSea();
+  seaGapSet(); buildSea();
 
   // option solidMaterials : materiaux rendus opaques. Un materiau glTF en BLEND ne remplit pas le tampon de profondeur (GLTFLoader : depthWrite = false) :
   // les objets transparents derriere lui sont dessines par-dessus (on voit a travers un mur). « abc » : tout nom qui contient abc ; « =nom » : nom exact.
@@ -1557,6 +1568,7 @@ function createViewer(container, cfg0, loader) {
         seaMat.uniforms.uHoleCenter.value.set(cfg.holeX, -cfg.holeZ);
       }
     }
+    if ('seaHole' in p) { seaGapSet(); dirty = true; }
     if (sea) sea.position.set(seaCx, seaYNow(), seaCz);
     if ('zoneMarker' in p || 'showSpawns' in p) buildZones();
     if ('foliageCutout' in p) foliageMats.forEach(m => { m.alphaTest = cfg.foliageCutout; m.needsUpdate = true; });
@@ -8272,6 +8284,15 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     P.splice(i + 1, 0, p); zedBal(z, P, i + 1); return '';
   }
   function zedPtSuppr() { const z = zedZ(); if (!z || !z.lswp || ZED.pt < 0) return false; const P = z.lswp.map(q => q.slice()); P.splice(ZED.pt, 1); zedBal(z, P, Math.min(ZED.pt, P.length - 1)); return true; }
+  // ---- 1.17.20 : fenetre Mer : cercles du trou (trait plein) et de la zone calme, au niveau de l'eau, vus a travers tout
+  let merG = null;
+  function merGuide(L) {   // L : [[x, z, rayon]...] ou null
+    if (merG) { scene.remove(merG); merG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); merG = null; } dirty = true; if (!L || !L.length) return;
+    merG = new THREE.Group(); for (const [x, z, r] of L) for (const [c, k] of [[0x000000, 1.006], [0xffffff, 1]]) { const P = []; for (let i = 0; i <= 96; i++) { const a = i / 48 * Math.PI; P.push(new THREE.Vector3(x + Math.cos(a) * r * k, seaYNow() + 0.02, z + Math.sin(a) * r * k)); } merG.add(overTop(new THREE.Line(new THREE.BufferGeometry().setFromPoints(P), new THREE.LineBasicMaterial({ color: c, fog: false, depthTest: false })))); }
+    scene.add(merG);
+  }
+  function merPas(f, s, d) { camera.getWorldDirection(zedV); zedV.y = 0; if (zedV.lengthSq() < 1e-8) zedV.set(-Math.sin(W.yaw), 0, -Math.cos(W.yaw)); zedV.normalize(); return [zedR((zedV.x * f - zedV.z * s) * d), zedR((zedV.z * f + zedV.x * s) * d)]; }
+  const merVise = () => { const p = zedVise(300); return p ? { x: p[0], z: p[2], m: Math.round((p[1] - seaShift()) * 100) / 100, cx: zedR(p[0] - seaCx), cz: zedR(p[2] - seaCz) } : null; };
   // ---- 1.17.19 : scenes du DJ : essai des lumieres pour soi seul (LIGHT.vu remplace l'etat commun tant que la fenetre Scenes est ouverte)
   function zedScene(v) { v = !!v && ZED.on; if (v === !!LIGHT.vu) return v; LIGHT.vu = v ? new Set(LIGHT.off) : null; lightLast = 0; dirty = true; return v; }
   function zedLampe(ids, on) { if (!LIGHT.vu) return false; for (const id of [].concat(ids)) if (on) LIGHT.vu.delete(id); else LIGHT.vu.add(id); lightLast = 0; dirty = true; return true; }
@@ -10188,7 +10209,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   // 1.16.34 : niveau de l'eau en (x, z) : la mer ou un plan d'eau pose en objet, au-dessus du sol g, le plus proche de ref (un bassin sur un toit n'attire pas le bateau qui passe dessous) ; NaN : pas d'eau
   const LACS = { t: -1e9, l: [] }, LAC_RAY = new THREE.Raycaster();
   function eauVers(x, z, g, ref) {
-    const now = performance.now(), L = [], s = seaYNow(); if (Number.isFinite(s)) L.push(s);
+    const now = performance.now(), L = [], s = seaYNow(); if (Number.isFinite(s) && !inSeaGap(x, z)) L.push(s);
     if (now - LACS.t > 2000) { LACS.t = now; LACS.l = []; scene.traverseVisible(o => { if (o.isMesh && isWaterMesh(o) && forceState(o) !== 'solid') LACS.l.push(o); }); }   // relu : les tuiles arrivent en chemin
     if (LACS.l.length) {
       LAC_RAY.set(new THREE.Vector3(x, 1e4, z), new THREE.Vector3(0, -1, 0));
@@ -10484,7 +10505,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     setZones, setZoneNumbers, zoneSelect, zonePickAt, oarWallInfo: () => ({ on: OARW.u.oarwP.value.x > 0, ms: OARW.ms, tms: OARW.tms, rows: OARW.keys.slice(), sigs: OARW.sigs.slice(), row: OARW.u.oarwL.value.map(v => v.w) }), findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
     marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, zonesEcrit, zonesNom, zonesSaved: zedSaved, zonesInfo: zedInfo, zonesSel: zedSel, zonesStep: (f, s, u) => zedStep(f, s, u, ZED.fin ? 0.01 : 0.1), zonesTurn: sg => zedTurn(sg * (ZED.fin ? Math.PI / 180 : Math.PI / 12)), zonesReset: zedReset, zonesFiche: zedFiche, zonesRegle: zedRegle, zonesAjoute: zedAjoute, zonesImage: zedImage, mediasPrend: medPrend, mediasListe: medListe, mediasRenomme: medRenomme, mediasPareil: medPareil, mediasNum: medNum, mediasZip: async () => { const L = await medZip(); return L.length ? { n: L.length, blob: new Blob([zipStore(L)], { type: 'application/zip' }) } : null; }, get mediasDir() { return medDir(); }, zonesCopie: zedCopie, zonesSuppr: zedSuppr, zonesRend: zedRend, zonesGenres: ZED_GENRES, importsIci,
-    get zonesMode() { return ZED.on; }, set zonesMode(v) { zedMode(v); }, get zonesFine() { return ZED.fin; }, set zonesFine(v) { ZED.fin = !!v; }, get zonesAim() { return ZED.aim; }, set zonesAim(v) { const z = zedZ(); ZED.aim = !!v && !!z && z.type === 'light'; ZED.pt = ZED.aim && z.lswp ? Math.max(0, ZED.pt) : -1; ZED.t = 0; }, zonesPt: zedPtAjoute, zonesPtSuppr: zedPtSuppr, zonesScene: zedScene, zonesLampe: zedLampe, zonesLampes: zedLampes, lumInfo, lumRegle, lumBascule, lumOrigine, lumMontre, lumCree, lumHaut, versListe: () => { const e = versEtat(); return { L: e.L, sans: e.sans }; }, versEnregistre, versLit, versRestaure, lotPose, lotRetire, get lotOK() { return lotOK(); }, get lotMoi() { return !P.ver && [...LOT.refs].some(lotMien); }, get versLocal() { return versLocal(); }, get versServeur() { return !versLocal() && !!P.vers && !!P.id; }, get versions() { return (P.vers || []).map(v => Object.assign({ moi: v.pid === P.id, ici: v.id === P.ver }, v)); }, get version() { return P.ver || ''; }, get versionNom() { return P.verNom || ''; }, versVoir, versFerme: () => { if (P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'verclose' })); }, get djLock() { return djBloque(); }, lumModif, lumExport, get lumAllowed() { return lumDroit() && walking && !zoneEditor; }, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
+    get zonesMode() { return ZED.on; }, set zonesMode(v) { zedMode(v); }, get zonesFine() { return ZED.fin; }, set zonesFine(v) { ZED.fin = !!v; }, get zonesAim() { return ZED.aim; }, set zonesAim(v) { const z = zedZ(); ZED.aim = !!v && !!z && z.type === 'light'; ZED.pt = ZED.aim && z.lswp ? Math.max(0, ZED.pt) : -1; ZED.t = 0; }, zonesPt: zedPtAjoute, zonesPtSuppr: zedPtSuppr, zonesScene: zedScene, zonesLampe: zedLampe, zonesLampes: zedLampes, merGuide, merPas, merVise, merNiveau: () => Math.round((seaYNow() - seaShift()) * 100) / 100, lumInfo, lumRegle, lumBascule, lumOrigine, lumMontre, lumCree, lumHaut, versListe: () => { const e = versEtat(); return { L: e.L, sans: e.sans }; }, versEnregistre, versLit, versRestaure, lotPose, lotRetire, get lotOK() { return lotOK(); }, get lotMoi() { return !P.ver && [...LOT.refs].some(lotMien); }, get versLocal() { return versLocal(); }, get versServeur() { return !versLocal() && !!P.vers && !!P.id; }, get versions() { return (P.vers || []).map(v => Object.assign({ moi: v.pid === P.id, ici: v.id === P.ver }, v)); }, get version() { return P.ver || ''; }, get versionNom() { return P.verNom || ''; }, versVoir, versFerme: () => { if (P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'verclose' })); }, get djLock() { return djBloque(); }, lumModif, lumExport, get lumAllowed() { return lumDroit() && walking && !zoneEditor; }, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
     getCones() { const out = []; zoneGroup.traverse(o => { if (o.userData && o.userData.cone) { const p = o.getWorldPosition(new THREE.Vector3()); camera.updateMatrixWorld(true); const r = dom.getBoundingClientRect(), pr = p.clone().project(camera), d = camera.position.distanceTo(p); out.push({ id: o.userData.zone.id, visible: o.visible, pos: p.toArray(), scale: o.scale.x, dist: d, sx: r.left + (pr.x + 1) / 2 * r.width, sy: r.top + (1 - pr.y) / 2 * r.height, px: 0.35 * o.scale.x / (2 * d * Math.tan(camera.fov * Math.PI / 360)) * r.height }); } }); return out; },
     // mode tuiles (cfg.tiles) : voir loadTiles ; tilesState sert aux tests
     closeTiles, releaseAnchor, get seaCenter() { return [seaCx, seaCz]; },

@@ -2116,7 +2116,7 @@ En promenade, **Menu**, **Objets**, **Versions**. La fenêtre liste ce que **vou
 - **Contenu** : `sauvegarde.json` (places, effacés, réglages) et un dossier `imports`. Un zip refait par un autre outil est lu aussi.
 - **Essayé** : `tests/sauvegarde_perso.py`, `tests/versions.py`.
 
-### 7.77 Créer, déplacer et régler les zones dans la page : mode « Zones » (1.17.11, 1.17.12, 1.17.18, 1.17.19)
+### 7.77 Créer, déplacer et régler les zones dans la page : mode « Zones » (1.17.11, 1.17.12, 1.17.18 à 1.17.20)
 
 Pour le créateur (`"Creator": true` ou clé du salon), en promenade : **Menu**, **Objets**, **Zones**. Chaque zone porte une étiquette à son nom, jusqu'à 60 m, 40 au plus (les plus proches).
 
@@ -2164,6 +2164,15 @@ Pour le créateur (`"Creator": true` ou clé du salon), en promenade : **Menu**,
 - **Enregistrer**, dans le pavé, écrit le fichier ; l'ancien reste en `NOM.scenes.bak.json`. Musique et attentes s'écrivent à la main (§ 5.20) et ne sont jamais touchées. Un dossier dont les scènes diffèrent de celles de la page est refusé.
 - Une scène se joue dans la fenêtre **DJ**. Elle allume et éteint, elle ne change pas une couleur. Quatre projecteurs éclairent à la fois, les plus proches du visiteur.
 
+**Mer** (1.17.20) : sans zone choisie, **Mer…** (page avec coquille commune). Vous seul voyez les réglages jusqu'à l'enregistrement ; une croix marque le point visé.
+
+- **Afficher la mer**, sa couleur, son niveau en mètres. **Mettre l'eau au niveau visé** : regarder un quai ou une plage, l'eau s'y met.
+- **Vagues animées** : leur hauteur, et la **zone calme** où elles s'effacent (rayon, fondu, centre au point visé). C'est l'ancien « trou » du viewer : l'eau y reste.
+- **Trou ici** : un cercle où l'eau n'est pas dessinée, sur toute sa hauteur, pour une cave ou une cale. Viser le fond ; le rayon se règle, les flèches de la fenêtre le déplacent de 50 cm (Ctrl : 10 cm). Un seul trou par région. Rien n'y flotte : un bateau a besoin d'eau.
+- **Enregistrer** écrit dans `NOM.config.json` les seules valeurs changées ; l'ancien fichier reste en `NOM.config.bak.json`.
+- Un visiteur qui règle lui-même la mer dans Réglages garde son choix, jusqu'à ce que le créateur la change de nouveau.
+- Sans la page : `--sea-hole X Z R` de `glb2html.py`, ou `"seaHole": { "x": 12, "z": -40, "radius": 8 }` dans le fichier, dans le repère des zones.
+
 **Copier** pose la copie à côté ; celle d'un tableau reste sur le même mur, et le point visé d'un projecteur suit. **Supprimer** retire la zone ; **Rétablir** fait revenir la dernière supprimée, jusqu'à l'enregistrement.
 
 **Enregistrer** écrit `NOM.zones.json` dans le dossier de la région, choisi une fois et retenu par le navigateur. Une région sans zones : le fichier est créé, et le dossier se reconnaît à son `NOM.config.json`.
@@ -2175,7 +2184,7 @@ Pour le créateur (`"Creator": true` ou clé du salon), en promenade : **Menu**,
 - Avant l'enregistrement, vous seul voyez les changements, et un F5 les efface. La région reste ouverte aux visiteurs pendant ce temps.
 - Après, les visiteurs les voient en rechargeant la page. Quand le site montre déjà le nouveau fichier, une ligne du chat le dit à ceux qui sont là ; sinon, la page rappelle d'envoyer le fichier chez l'hébergeur.
 
-Pas encore dans la page : copier une vidéo, un son ou un modèle dans la région, le trou et le niveau de la mer. Pour cela : le viewer (§ 5) ou le fichier. Essayé : `tests/zones_deplacer.py`, `tests/zones_creer.py`, `tests/zones_images.py`, `tests/zones_balayage.py`.
+Pas encore dans la page : copier une vidéo, un son ou un modèle dans la région. Les copier à la main dans son dossier. Essayé : `tests/zones_deplacer.py`, `tests/zones_creer.py`, `tests/zones_images.py`, `tests/zones_balayage.py`, `tests/zones_mer.py`.
 
 ### 7.78 Région privée : un mot de passe à l'entrée (1.17.16)
 

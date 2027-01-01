@@ -829,6 +829,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 31/12/2026 |            | 1.17.17 | Batch 1.17.17: Orbia also answers outside Web_3d, and always knows what the map holds |
 | 31/12/2026 |            | 1.17.18 | Batch 1.17.18: placing images from the PC in the region, copied to `medias` |
 | 01/01/2027 |            | 1.17.19 | Batch 1.17.19: sweep of the spotlights and DJ scenes set in the page |
+| 01/01/2027 |            | 1.17.20 | Batch 1.17.20: the sea set in the page, and a real hole in the water |
 
 ## Useful commands
 

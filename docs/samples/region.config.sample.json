@@ -4,6 +4,7 @@
  "holeFade": 60.0,
  "holeX": 0.0,
  "holeZ": 0.0,
+ "seaHole": { "x": 12.0, "z": -40.0, "radius": 8.0 },
  "wave": 0.5,
  "seaY": 18.5,
  "zoom": 1.0,

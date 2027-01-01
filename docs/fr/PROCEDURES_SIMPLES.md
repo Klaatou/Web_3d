@@ -782,6 +782,8 @@ Plusieurs images glissées ensemble font un diaporama.
 
 **Pour faire bouger la lumière d'un projecteur** : le choisir, regarder le sol ou le mur, **Ajouter un point au balayage**, regarder ailleurs, recommencer. Vitesse : dans **Réglages**.
 
+**Pour régler la mer** : **Menu**, **Zones**, **Mer…** : niveau, couleur, vagues. Une cave est noyée ? Viser son sol, **Trou ici**, régler le rayon. Puis **Enregistrer**.
+
 **Pour en changer une** : la choisir, puis **Réglages**. **Copier** en fait une deuxième à côté, **Supprimer** l'enlève.
 
 **Le bouton Zones manque ?** Il faut `"Creator": true` dans `NOM.config.json`, ou la clé du salon. **Une erreur ?** L'ancien fichier est à côté, sous le nom `NOM.zones.bak.json`.

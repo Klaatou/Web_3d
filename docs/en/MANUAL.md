@@ -2116,7 +2116,7 @@ While walking, **Menu**, **Objects**, **Versions**. The window lists what **you*
 - **Contents**: `sauvegarde.json` (places, deleted objects, settings) and an `imports` folder. A zip made again by another tool is read too.
 - **Tried**: `tests/sauvegarde_perso.py`, `tests/versions.py`.
 
-### 7.77 Creating, moving and setting the zones in the page: "Zones" mode (1.17.11, 1.17.12, 1.17.18, 1.17.19)
+### 7.77 Creating, moving and setting the zones in the page: "Zones" mode (1.17.11, 1.17.12, 1.17.18 to 1.17.20)
 
 For the creator (`"Creator": true` or room key), while walking: **Menu**, **Objects**, **Zones**. Each zone carries a label with its name, up to 60 m, 40 at most (the nearest).
 
@@ -2164,6 +2164,15 @@ For the creator (`"Creator": true` or room key), while walking: **Menu**, **Obje
 - **Save**, in the pad, writes the file; the previous one stays as `NOM.scenes.bak.json`. Music and waits are written by hand (§ 5.20) and are never touched. A folder whose scenes differ from those of the page is refused.
 - A scene is played in the **DJ** window. It turns on and off, it does not change a color. Four spotlights light at a time, the nearest to the visitor.
 
+**Sea** (1.17.20): with no zone chosen, **Sea…** (page with a shared shell). You alone see the settings until you save; a cross marks the aimed point.
+
+- **Show the sea**, its color, its level in meters. **Set the water at the aimed level**: look at a quay or a beach, the water goes there.
+- **Animated waves**: their height, and the **calm area** where they fade out (radius, fade, center at the aimed point). It is the former "hole" of the viewer: the water stays there.
+- **Hole here**: a circle where the water is not drawn, over its whole height, for a cellar or a dock. Aim at the bottom; the radius can be set, the arrows of the window move it by 50 cm (Ctrl: 10 cm). A single hole per region. Nothing floats there: a boat needs water.
+- **Save** writes only the changed values in `NOM.config.json`; the previous file stays as `NOM.config.bak.json`.
+- A visitor who sets the sea himself in Settings keeps his choice, until the creator changes it again.
+- Without the page: `--sea-hole X Z R` of `glb2html.py`, or `"seaHole": { "x": 12, "z": -40, "radius": 8 }` in the file, in the frame of the zones.
+
 **Copy** puts the copy next to it; that of a picture stays on the same wall, and the aimed point of a spotlight follows. **Delete** removes the zone; **Bring back** restores the last deleted one, until you save.
 
 **Save** writes `NOM.zones.json` in the folder of the region, chosen once and remembered by the browser. A region without zones: the file is created, and the folder is recognized by its `NOM.config.json`.
@@ -2175,7 +2184,7 @@ For the creator (`"Creator": true` or room key), while walking: **Menu**, **Obje
 - Before saving, you alone see the changes, and an F5 erases them. The region stays open to visitors meanwhile.
 - After it, visitors see them when they reload the page. When the site already shows the new file, a chat line tells those who are there; otherwise, the page reminds you to send the file to the host.
 
-Not yet in the page: copying a video, a sound or a model into the region, the hole and the level of the sea. For that: the viewer (§ 5) or the file. Tried: `tests/zones_deplacer.py`, `tests/zones_creer.py`, `tests/zones_images.py`, `tests/zones_balayage.py`.
+Not yet in the page: copying a video, a sound or a model into the region. Copy them by hand into its folder. Tried: `tests/zones_deplacer.py`, `tests/zones_creer.py`, `tests/zones_images.py`, `tests/zones_balayage.py`, `tests/zones_mer.py`.
 
 ### 7.78 Private region: a password at the entrance (1.17.16)
 

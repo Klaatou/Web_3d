@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 01/01/2027 : 1.17.20 - La mer réglée dans la page, et un vrai trou dans l'eau
+- Demandé par Klaatou. **Mode « Zones », fenêtre Mer** : afficher la mer, couleur, niveau (aussi « au niveau visé »), vagues, zone calme.
+- **Trou dans l'eau, nouveau** : un cercle où l'eau n'est pas dessinée, pour une cave ou une cale ; rien n'y flotte. Clé `seaHole` de `NOM.config.json`, option `--sea-hole X Z R`. Une page refaite garde le trou.
+- **Le « trou » du viewer s'appelle maintenant « zone calme »** : c'est l'endroit où les vagues s'effacent, l'eau y reste. Clés et options (`hole`, `--hole`) inchangées.
+- **Fichier** : « Enregistrer » change seulement les valeurs de la mer dans `NOM.config.json` ; l'ancien reste en `NOM.config.bak.json`.
+- **Corrigé** : un visiteur qui avait touché n'importe quel réglage gardait l'ancienne mer quand le créateur la changeait. Seul un réglage de mer fait depuis ce changement l'emporte. Il faut pour cela que le réglage ait été enregistré avec cette version.
+- Tests : `tests/zones_mer.py` (nouveau). **Non essayé** : Windows, Edge, un vrai site.
+
 ### 01/01/2027 : 1.17.19 - Balayage des projecteurs et scènes du DJ dans la page
 - Demandé par Klaatou. **Mode « Zones », balayage** : « Ajouter un point au balayage » prend le sol ou le mur au centre de l'écran (une croix le montre). Le trajet se dessine avec des numéros ; chaque point se choisit d'un clic, se déplace avec les flèches et se supprime. Vitesse, aller-retour ou boucle : dans la fiche.
 - **Scènes du DJ** : allumer ou éteindre les projecteurs pour soi seul, puis « Enregistrer comme scène ». Voir, renommer, monter, supprimer.

@@ -72,6 +72,7 @@ Les positions sont en mètres, dans le repère de la page : x vers l'est, y vers
 | `hole`           | nombre        | `180`     | rayon en mètres de la **zone calme** autour de l'île, où les vagues s'effacent (de 30 à 600) | `--hole`               |
 | `holeFade`       | nombre        | `60`      | largeur de la transition entre la zone calme et les vagues                                   | `--hole-fade`          |
 | `holeX`, `holeZ` | nombre        | `0`       | centre de la zone calme                                                                      | `--hole-x`, `--hole-z` |
+| `seaHole`        | objet         | (absent)  | 1.17.20 : trou dans l'eau : `x`, `z` (repère des zones) et `radius` (de 0,5 à 600 m) ; l'eau n'y est pas dessinée et rien n'y flotte | `--sea-hole` |
 
 **Région et caméra de départ**
 
