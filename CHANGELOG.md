@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 02/01/2027: 1.17.40 - Sounds of the players without a timer
+- **Conversion of the OARs**: the scripts that chain their sounds with pauses, without a timer (`.SoundPlayer CyberGlo`: birds, ocean, waterfalls, doves, water), now give ambient sounds, in the order of the script. Before, these objects were silent.
+- **`oars2site.py --sounds-only`** and **`oar2glb.py --sounds-only`**: only read the sounds again, without converting. The missing sounds are added to `NOM.zones.json`; nothing is removed or replaced.
+
 ### 02/01/2027: 1.17.39 - Pose balls, dancing
 - **Sitting**: a pose ball above a seat no longer counts as a seat: the avatar sits on the armchair, not on the ball.
 - **Dancing**: long click on your own avatar, in third person, to dance without an orb, for all visitors. "Make people dance" now only appears on a radio or sound object; an object that already makes people dance keeps its settings.

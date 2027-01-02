@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 02/01/2027 : 1.17.40 - Sons des lecteurs sans minuterie
+- **Conversion des OAR** : les scripts qui enchaînent leurs sons avec des pauses, sans minuterie (`.SoundPlayer CyberGlo` : oiseaux, océan, cascades, tourterelles, eau), donnent maintenant des sons d'ambiance, dans l'ordre du script. Avant, ces objets étaient muets.
+- **`oars2site.py --sounds-only`** et **`oar2glb.py --sounds-only`** : relisent seulement les sons, sans reconvertir. Les sons qui manquent sont ajoutés à `NOM.zones.json` ; rien n'est retiré ni remplacé.
+
 ### 02/01/2027 : 1.17.39 - Boules de pose, danse
 - **S'asseoir** : une boule de pose au-dessus d'un siège ne compte plus comme siège : l'avatar s'assoit sur le fauteuil, pas sur la boule.
 - **Danse** : clic long sur son propre avatar, en 3e personne, pour danser sans orbe, pour tous les visiteurs. « Faire danser » n'apparaît plus que sur un objet radio ou son ; un objet qui fait déjà danser garde ses réglages.

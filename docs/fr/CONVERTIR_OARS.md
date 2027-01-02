@@ -60,6 +60,7 @@ Le nom montré dans la carte des mondes et dans l'onglet (1.15.230) est celui de
 | `--vehicles-only` | refait seulement `NOM.vehicles.json` des régions déjà dans le site (véhicules), sans convoar ; ni GLB ni config touchés (1.16.30) |
 | `--slides-only` | refait seulement `NOM.slides.json` et `NOM.slides/` des régions déjà dans le site (objets qui changent d'image), sans convoar ; ni GLB ni config touchés (1.16.36) |
 | `--effects-only` | refait seulement `NOM.effects.json` et `NOM.effects/` des régions déjà dans le site (feux, fumées, fontaines au clic), sans convoar ; ni GLB ni config touchés (1.16.41) |
+| `--sounds-only` | relit seulement les sons d'ambiance des régions déjà dans le site et ajoute à `NOM.zones.json` ceux qui n'y sont pas, sans convoar ; rien n'est retiré ni remplacé, l'ancien fichier est gardé en `.bak` ; un son retiré à la main du fichier revient (1.17.40) |
 | `--missing-objects` | refait les régions qui ont perdu des objets en altitude ou autour de la région (1.16.15, § 11) |
 | `--reuse-glb`                 | utilise un `NOM.glb` déjà présent à côté de l'OAR au lieu de lancer `oar2glb.py`        |
 | `--keep-work`                 | garde les fichiers de travail de chaque région                                          |

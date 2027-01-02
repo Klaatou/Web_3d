@@ -60,6 +60,7 @@ The name shown in the world map and in the tab (1.15.230) is the OAR's, without 
 | `--vehicles-only` | only redoes `NOM.vehicles.json` of the regions already in the site (vehicles), without convoar; neither GLB nor config touched (1.16.30) |
 | `--slides-only` | only redoes `NOM.slides.json` and `NOM.slides/` of the regions already in the site (objects that change picture), without convoar; neither GLB nor config touched (1.16.36) |
 | `--effects-only` | only redoes `NOM.effects.json` and `NOM.effects/` of the regions already in the site (fires, smokes, fountains on click), without convoar; neither GLB nor config touched (1.16.41) |
+| `--sounds-only` | only reads the ambient sounds of the regions already in the site again and adds the missing ones to `NOM.zones.json`, without convoar; nothing is removed or replaced, the old file is kept as `.bak`; a sound taken out of the file by hand comes back (1.17.40) |
 | `--missing-objects` | redoes the regions that lost objects at altitude or around the region (1.16.15, § 11) |
 | `--reuse-glb` | uses a `NOM.glb` already beside the OAR instead of running `oar2glb.py` |
 | `--keep-work` | keeps the work files of each region |

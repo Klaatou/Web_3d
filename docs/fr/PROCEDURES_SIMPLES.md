@@ -490,6 +490,7 @@ python .\oars2site.py "CHEMIN\OARs" "CHEMIN\Sites" --vehicles-only
 | `--vehicles-only` | véhicules |
 | `--slides-only` | objets qui changent d'image |
 | `--effects-only` | feux, fumées et fontaines au clic |
+| `--sounds-only` | sons d'ambiance : ajoute ceux qui manquent |
 
 Une région déjà faite est sautée ; `--force` la refait.
 

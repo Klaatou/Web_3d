@@ -808,6 +808,9 @@ SON_MOUVEMENT = re.compile(r"\b(?:llSetPos|llSetRegionPos|llMoveToTarget|llApply
 SON_BOUCLE = re.compile(r"\b(?:llLoopSound|llLoopSoundMaster|osLoopSound)\s*\(\s*(\"(?:[^\"\\\n]|\\.)*\"|[^,)]*)")
 SON_JOUE = re.compile(r"\b(?:llPlaySound|llTriggerSound|llTriggerSoundLimited|osPlaySound|osTriggerSound)\s*\(")
 SON_MINUTERIE = re.compile(r"\bllSetTimerEvent\s*\(\s*([0-9]+(?:\.[0-9]*)?)")
+SON_PAUSE = re.compile(r"\bllSleep\s*\(\s*([^;]*)\)\s*;")
+SON_SANS_FIN = re.compile(r"@\s*(\w+)\s*;.*\bjump\s+\1\s*;|\b(?:while|for)\s*\(\s*(?:TRUE|1|;\s*(?:TRUE|1)?\s*;)\s*\)", re.S)      # 1.17.40
+SON_DUREE = 10.0              # un son de Second Life dure 10 s au plus : une pause plus courte est couverte par le son
 SON_CHAINE = re.compile(r"\"((?:[^\"\\\n]|\\.){1,120})\"")
 SON_COMMENTAIRE = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 
@@ -932,6 +935,23 @@ def sons_sources(scan, size, vmax):
                     n = max(ns) if ns else 10.0
                     gap = round(min(3600.0, max(2.0, 2 * (max(n, 10.0) if hasard else n))), 1)
                     out.append(dict(base, tracks=t, mode="random" if hasard or len(t) > 1 else "loop", gap=gap, when="", estimate=hasard or not ns))
+                    break
+                # 1.17.40 : lecteur sans minuterie : des sons joues l'un apres l'autre, separes par llSleep, dans une boucle sans fin (.SoundPlayer CyberGlo) : memes sons, dans l'ordre du script
+                if joue and SON_PAUSE.search(code) and SON_SANS_FIN.search(code):
+                    t = pistes or list(inv_sons)
+                    if not t:
+                        rejets[nom_s or "?"] = rejets.get(nom_s or "?", 0) + 1
+                        continue
+                    ns = []
+                    for x in SON_PAUSE.findall(code):
+                        x = x.strip()
+                        v = re.search(r"\b(?:float|integer)\s+%s\s*=\s*([0-9]+(?:\.[0-9]*)?)" % re.escape(x), code) if re.fullmatch(r"[A-Za-z_]\w*", x) else re.match(r"([0-9]+(?:\.[0-9]*)?)", x)
+                        if v:
+                            ns.append(float(v.group(1)))
+                    hasard = "llFrand" in code or "llListRandomize" in code
+                    n = sorted(ns)[len(ns) // 2] if ns else SON_DUREE
+                    gap = round(min(3600.0, 2 * (n - SON_DUREE)), 1) if n > SON_DUREE + 1 else 0      # la page attend de 0 a gap secondes : la pause du script en moyenne
+                    out.append(dict(base, tracks=t, mode="random" if hasard and len(t) > 1 else "loop", gap=gap, when="", estimate=not ns))
                     break
                 rejets[nom_s or "?"] = rejets.get(nom_s or "?", 0) + 1
     return out, rejets
@@ -8548,6 +8568,7 @@ def main():
     ap.add_argument("--vehicles-only", dest="veh_seul", action="store_true", help=_tr("py.oar2glb.help.vehicles_only"))   # 1.16.30
     ap.add_argument("--slides-only", dest="img_seul", action="store_true", help=_tr("py.oar2glb.help.slides_only"))   # 1.16.36
     ap.add_argument("--effects-only", dest="fx_seul", action="store_true", help=_tr("py.oar2glb.help.effects_only"))   # 1.16.41
+    ap.add_argument("--sounds-only", dest="sons_seul", action="store_true", help=_tr("py.oar2glb.help.sounds_only"))   # 1.17.40
     ap.add_argument("--no-doors", dest="sans_portes", action="store_true", help=_tr("py.oar2glb.help.no_doors"))   # 1.15.272
     ap.add_argument("--particles-only", dest="ps_seul", action="store_true", help=_tr("py.oar2glb.help.particles_only"))   # 1.15.240
     a = ap.parse_args()
@@ -8573,6 +8594,8 @@ def main():
         sys.exit(_tr("py.oar2glb.erreur_slides_only_seul"))
     if a.fx_seul and (a.tex_seul or a.terrain_seul or a.diag or a.lum_seul or a.ps_seul or a.portes_seul or a.tp_seul or a.veh_seul or a.img_seul):   # 1.16.41
         sys.exit(_tr("py.oar2glb.erreur_effects_only_seul"))
+    if a.sons_seul and (a.tex_seul or a.terrain_seul or a.diag or a.lum_seul or a.ps_seul or a.portes_seul or a.tp_seul or a.veh_seul or a.img_seul or a.fx_seul or a.sans_sons):   # 1.17.40
+        sys.exit(_tr("py.oar2glb.erreur_sounds_only_seul"))
     if a.lum_seul and a.ps_seul and a.sortie:
         sys.exit(_tr("py.oar2glb.erreur_ps_lights_output"))
     if a.tex_seul:
@@ -8626,6 +8649,16 @@ def main():
     if a.fx_seul:      # 1.16.41 : seulement les feux, fumees et fontaines au clic (relecture de l'OAR, sans convoar)
         scan = oar_scan(oar)
         effets_ecrire(scan, oar_info(scan)[0], a.max, Path(a.sortie).resolve() if a.sortie else oar.with_name(oar.stem + ".effects.json"), oar)
+        return
+    if a.sons_seul:      # 1.17.40 : seulement les sons d'ambiance (relecture de l'OAR, sans convoar) ; les anciens fichiers sont retires d'abord
+        scan = oar_scan(oar)
+        f = Path(a.sortie).resolve() if a.sortie else oar.with_name(oar.stem + ".sounds.json")
+        if f.exists():
+            f.unlink()
+        if f.suffix and f.with_suffix("").is_dir():
+            shutil.rmtree(f.with_suffix(""))
+        f.parent.mkdir(parents=True, exist_ok=True)
+        sons_ecrire(oar, scan, *sons_sources(scan, oar_info(scan)[0], a.max), f, f.with_suffix(""))
         return
     if a.ps_seul and not a.lum_seul:
         # 1.15.240 : seulement les particules (relecture de l'OAR, sans convoar ; le GLB n'est pas touche) : X.particles.json et X.particles a cote de l'OAR

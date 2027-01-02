@@ -662,6 +662,56 @@ def teleports_seuls(oars, a, outils, site, travail, sorte="teleports", mots=("py
     return 1 if ko else 0
 
 
+def sons_seuls(oars, a, outils, site, travail):
+    """1.17.40 : --sounds-only : relit seulement les sons des OAR des regions deja dans le site (ni convoar, ni GLB, ni config) et ajoute a NOM.zones.json ceux qui n'y sont pas ;
+    rien n'est retire ni remplace (sons_site)"""
+    faits = [o for o in oars if (site / nom_region(o) / (nom_region(o) + ".config.json")).exists()]
+    if len(faits) < len(oars):
+        print(_tr("py.oars2site.portes_hors_site", len(oars) - len(faits)))
+    (travail / "logs").mkdir(parents=True, exist_ok=True)
+    total = avec = sans = saute = ko = 0
+    for k, o in enumerate(faits, 1):
+        nom = nom_region(o)
+        f, d, log = travail / (nom + ".sounds.json"), travail / (nom + ".sounds"), travail / "logs" / (nom + ".sounds.log")
+        print("[%*d/%d] %s : " % (len(str(len(faits))), k, len(faits), o.stem), end="", flush=True)
+        fini = log.exists() and log.read_text(encoding="utf-8", errors="replace").rstrip().endswith(FIN_OK)
+        if fini and not a.force and log.stat().st_mtime >= o.stat().st_mtime:
+            saute += 1
+            print(_tr("py.oars2site.portes_deja"), flush=True)
+            continue
+        if a.dry_run:
+            print(_tr("py.oars2site.portes_a_faire"), flush=True)
+            continue
+        journal = Journal(log)
+        code, s = lancer([sys.executable, str(outils / "oar2glb.py"), str(o), "--sounds-only", "--nopause", "--output", str(f)], journal, a.timeout_min)
+        r = None if code else sons_site(f, d, site / nom, nom)
+        if r and not r[0] and not zones_lisibles(r[2]):
+            code = 1                          # fichier des zones abime : laisse tel quel, et dit
+        if not code:
+            journal.ecrire("\n" + FIN_OK + "\n")
+        journal.fermer()
+        if f.exists():
+            f.unlink()
+        shutil.rmtree(d, ignore_errors=True)
+        if code:
+            ko += 1
+            print(_tr("py.oars2site.portes_echec", code, log), flush=True)
+            continue
+        n, deja = (r[0], r[1]) if r else (0, 0)
+        total, avec, sans = total + n, avec + (n > 0), sans + (n == 0)
+        print(_tr("py.oars2site.son_nb", n, deja, "%.0f" % s), flush=True)
+    if not a.dry_run:
+        print(_tr("py.oars2site.son_bilan", total, avec, sans, saute, ko))
+    return 1 if ko else 0
+
+
+def zones_lisibles(zf):
+    try:
+        return not zf.exists() or not zf.read_bytes().strip() or isinstance(json.loads(zf.read_text(encoding="utf-8-sig")), list)
+    except (OSError, ValueError):
+        return False
+
+
 def version_outil(outils, nom):
     """(majeur, mineur, correctif) lu avec --version de l'outil, ou None"""
     r = subprocess.run([sys.executable, str(outils / nom), "--version"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env_outils())
@@ -701,6 +751,7 @@ def main(argv=None):
     ap.add_argument("--vehicles-only", action="store_true", help=_tr("py.oars2site.help.vehicles_only"))   # 1.16.30
     ap.add_argument("--slides-only", action="store_true", help=_tr("py.oars2site.help.slides_only"))   # 1.16.36
     ap.add_argument("--effects-only", action="store_true", help=_tr("py.oars2site.help.effects_only"))   # 1.16.41
+    ap.add_argument("--sounds-only", action="store_true", help=_tr("py.oars2site.help.sounds_only"))   # 1.17.40
     ap.add_argument("--missing-objects", action="store_true", help=_tr("py.oars2site.help.missing_objects"))   # 1.16.15
     ap.add_argument("--dry-run", action="store_true", help=_tr("py.oars2site.help.dry_run"))
     a = ap.parse_args(sys.argv[1:] if argv is None else argv)
@@ -716,7 +767,11 @@ def main(argv=None):
         if version is None or version < besoin:
             sys.exit(_tr("py.oars2site.erreur_oar2glb_ancien", ".".join(str(x) for x in version) if version else _tr("py.oars2site.version_inconnue"),
                          "--tex-quality" if a.tex_quality is not None else "--tex-size", ".".join(str(x) for x in besoin)))
-    if a.effects_only:                    # 1.16.41
+    if a.sounds_only:                     # 1.17.40
+        version = version_outil(outils, "oar2glb.py")
+        if version is None or version < (1, 17, 40):
+            sys.exit(_tr("py.oars2site.erreur_oar2glb_ancien", ".".join(str(x) for x in version) if version else _tr("py.oars2site.version_inconnue"), "--sounds-only", "1.17.40"))
+    elif a.effects_only:                  # 1.16.41
         version = version_outil(outils, "oar2glb.py")
         if version is None or version < (1, 16, 41):
             sys.exit(_tr("py.oars2site.erreur_oar2glb_ancien", ".".join(str(x) for x in version) if version else _tr("py.oars2site.version_inconnue"), "--effects-only", "1.16.41"))
@@ -774,6 +829,8 @@ def main(argv=None):
     if dup:
         sys.exit(_tr("py.oars2site.erreur_noms_en_double", "; ".join("%s <- %s" % (n, ", ".join(f)) for n, f in dup.items())))
     print(_tr("py.oars2site.banniere", outils, site, travail, len(oars)))
+    if a.sounds_only:
+        return sons_seuls(oars, a, outils, site, travail)
     if a.effects_only:
         return teleports_seuls(oars, a, outils, site, travail, "effects", ("py.oars2site.fx_nb", "py.oars2site.fx_zero", "py.oars2site.fx_bilan"), len)
     if a.slides_only:

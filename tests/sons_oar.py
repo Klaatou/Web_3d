@@ -175,6 +175,27 @@ r = subprocess.run([sys.executable, str(DIST / "oar2glb.py"), str(oar), "--nopau
 nd3 = glb_noeuds(oars / "Sons Test.glb") if (oars / "Sons Test.glb").exists() else {}
 rapport(r.returncode == 0 and not (oars / "Sons Test.sounds.json").exists() and "mesh" in nd3.get("Grey's nature sounds", {}), "--no-sounds : ni sons ni boite retiree", (r.returncode, r.stdout[-300:]))
 
+# ---------- 1.17.40 : lecteurs sans minuterie (llSleep dans une boucle sans fin) ----------
+def lecteur(code, noms=("b1", "b2", "b3"), inv=None):
+    sons = {U(300 + i): ("assets/x", 10) for i in range(len(noms))}
+    p = {"uuid": U(9), "name": "Oiseaux", "gpos": [1, 2, 3], "inv": [("s", U(400), 10)] + [(n, U(300 + i), 1) for i, n in enumerate(noms)]}
+    return o2g.sons_sources({"groups": [{"parts": [p]}], "sons": sons, "scripts": {U(400): code}}, (256.0, 256.0), 600.0)
+CYBER = 'integer t=%s;\ndefault { state_entry() { @start; llPlaySound("b3",1.0); // llPlaySound("absent",1.0);\n llSleep(t); llPlaySound("b1",1.0); llSleep(t); llPlaySound("b2",1.0); llSleep(4); jump start; } }'
+s, rj = lecteur(CYBER % "8.5"); rapport(len(s) == 1 and [n for n, _ in s[0]["tracks"]] == ["b3", "b1", "b2"] and s[0]["mode"] == "loop" and s[0]["gap"] == 0 and not rj, "1.17.40 : sons enchaines par llSleep et jump : dans l'ordre du script, sans silence", (s, rj))
+s, rj = lecteur(CYBER % "40"); rapport(len(s) == 1 and s[0]["gap"] == 60, "pause de 40 s : 30 s de silence en moyenne", s)
+s, rj = lecteur('default { state_entry() { while (TRUE) { llPlaySound(llGetInventoryName(INVENTORY_SOUND, (integer)llFrand(3)), 1.0); llSleep(5.0 + llFrand(3)); } } }'); rapport(len(s) == 1 and s[0]["mode"] == "random" and len(s[0]["tracks"]) == 3, "while (TRUE), son tire au sort : au hasard", s)
+for nom, c in (("joue une seule fois", 'default { state_entry() { llPlaySound("b1", 1.0); llSleep(2); llPlaySound("b2", 1.0); } }'), ("au toucher", 'default { touch_start(integer n) { @a; llPlaySound("b1", 1.0); llSleep(2); jump a; } }'), ("jump vers la sortie", 'default { state_entry() { llPlaySound("b1", 1.0); llSleep(2); jump fin; @fin; } }')):
+    s, rj = lecteur(c); rapport(not s and rj == {"s": 1}, "pas de son d'ambiance : " + nom, (s, rj))
+
+# ---------- 1.17.40 : --sounds-only ----------
+zl = json.loads(zf.read_text(encoding="utf-8")); zf.write_text(json.dumps([z for z in zl if z["id"] != "son-200-010-020"]), encoding="utf-8"); autres = {p.name: p.read_bytes() for p in rg.iterdir() if p.is_file() and not p.name.startswith("Sons_Test.zones")}
+r = lancer("--sounds-only"); zl3 = json.loads(zf.read_text(encoding="utf-8"))
+rapport(r.returncode == 0 and "1 son(s) ajouté(s), 4 déjà là" in r.stdout and len(zl3) == 5 and [z for z in zl3 if z["id"] == "son-010-020-025"][0]["radius"] == 12 and {p.name: p.read_bytes() for p in rg.iterdir() if p.is_file() and not p.name.startswith("Sons_Test.zones")} == autres,
+        "--sounds-only : le son qui manque revient, le reste est garde, aucun autre fichier touche", (r.returncode, r.stdout[-400:], r.stderr[-300:]))
+r = lancer("--sounds-only"); rapport(r.returncode == 0 and "1 déjà faite(s)" in r.stdout, "deuxieme fois : deja faite", r.stdout[-300:])
+bon = zf.read_bytes(); zf.write_bytes(b'[{"id": '); r = lancer("--sounds-only", "--force"); rapport(r.returncode == 1 and zf.read_bytes() == b'[{"id": ' and "1 en échec" in r.stdout, "fichier des zones abime : laisse, et dit", r.stdout[-300:]); zf.write_bytes(bon)
+r = lancer("--sounds-only", "--force", "--dry-run"); rapport(r.returncode == 0 and zf.read_bytes() == bon, "--dry-run : rien d'ecrit")
+
 # ---------- page : cle oar ----------
 g2h = charger("g2h", DIST / "glb2html.py")
 CAS = [dict(id="s1", music="m", oar=[10, 2, -20], x=0, y=0, z=0, radius=5), dict(id="s2", music="m", oar=[1, "a", 3], x=1, y=1, z=1), dict(id="s3", arrival=True, oar=[1, 2, 3], x=0, y=0, z=0)]

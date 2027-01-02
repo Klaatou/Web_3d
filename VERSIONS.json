@@ -36,12 +36,12 @@
   "version": "1.17.39 (02/01/2027)"
  },
  "oar2glb.py": {
-  "hash": "c459fdc62a70f0ffdeb178d00398f0995aa66f9d03cf9b80639d10775966d23e",
-  "version": "1.16.42 (27/12/2026)"
+  "hash": "80b3d31c6553808f9c3bfcab4949e99492a89d06a1787ac3a8a102fca063ad59",
+  "version": "1.17.40 (02/01/2027)"
  },
  "oars2site.py": {
-  "hash": "22f8c0ff94d78ffd99dc8c2870f70553fa571a856442e5a617e0b0ffff03a539",
-  "version": "1.16.72 (28/12/2026)"
+  "hash": "f10a772a164125d65141c86831116ad78afc3d49cd4ab697ccb4ec0c493767bd",
+  "version": "1.17.40 (02/01/2027)"
  },
  "orbia.py": {
   "hash": "4866348525c87f16bc46e55b85ad3bf8c958c6b4a7dc36f2c6a0b7499079da87",

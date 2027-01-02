@@ -490,6 +490,7 @@ python .\oars2site.py "CHEMIN\OARs" "CHEMIN\Sites" --vehicles-only
 | `--vehicles-only` | vehicles |
 | `--slides-only` | objects that change picture |
 | `--effects-only` | fires, smokes and fountains on click |
+| `--sounds-only` | ambient sounds: adds the missing ones |
 
 A region already done is skipped; `--force` redoes it.
 

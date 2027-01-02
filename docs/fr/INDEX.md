@@ -83,7 +83,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | prendre un téléporteur de l'OAR (Panneaux de la région, touche L) | `PROCEDURES_SIMPLES.md` § 24 ; `MANUEL.md` § 5.29 et § 7.24 |
 | voir le décor plus loin dans une région en tuiles (Décor détaillé) | `MANUEL.md` § 7.45 |
 | retoucher un objet dans Blender et le remettre ; un GLB refusé car trop lourd (50 Mo, Compresser les GLB) | `PROCEDURES_SIMPLES.md` § 25 ; `MANUEL.md` § 7.72 et § 7.73 |
-| ajouter portes, lumières, téléporteurs, véhicules, images, feux aux régions déjà converties (`--doors-only`, `--lights-only`, `--teleports-only`, `--vehicles-only`, `--slides-only`, `--effects-only`) | `PROCEDURES_SIMPLES.md` § 26 ; `CONVERTIR_OARS.md` § 11 |
+| ajouter portes, lumières, téléporteurs, véhicules, images, feux, sons aux régions déjà converties (`--doors-only`, `--lights-only`, `--teleports-only`, `--vehicles-only`, `--slides-only`, `--effects-only`, `--sounds-only`) | `PROCEDURES_SIMPLES.md` § 26 ; `CONVERTIR_OARS.md` § 11 |
 | retrouver les objets en altitude ou autour d'une région déjà convertie (`--missing-objects`) | `PROCEDURES_SIMPLES.md` § 26 ; `CONVERTIR_OARS.md` § 11 |
 | lister les scripts de mes OAR, repris ou non (`scripts_oar.py`) | `PROCEDURES_SIMPLES.md` § 27 ; `CONVERTIR_OARS.md` § 12 |
 | relier plusieurs régions par une carte des mondes | `MANUEL.md` § 9 ; `PROCEDURES.md` § 7 ; `PROCEDURES_SIMPLES.md` § 4 |

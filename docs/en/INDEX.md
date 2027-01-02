@@ -83,7 +83,7 @@ This page says **which document to read for what**. The French documents carry t
 | take a teleporter of the OAR (Panels of the region, L key) | `SIMPLE_PROCEDURES.md` § 24; `MANUAL.md` § 5.29 and § 7.24 |
 | see the scenery farther in a region in tiles (Detailed scenery) | `MANUAL.md` § 7.45 |
 | rework an object in Blender and put it back; an imported GLB refused because too heavy (50 MB, Compress GLBs) | `SIMPLE_PROCEDURES.md` § 25; `MANUAL.md` § 7.72 and § 7.73 |
-| add doors, lights, teleporters, vehicles, pictures, fires to the regions already converted (`--doors-only`, `--lights-only`, `--teleports-only`, `--vehicles-only`, `--slides-only`, `--effects-only`) | `SIMPLE_PROCEDURES.md` § 26; `CONVERT_OARS.md` § 11 |
+| add doors, lights, teleporters, vehicles, pictures, fires, sounds to the regions already converted (`--doors-only`, `--lights-only`, `--teleports-only`, `--vehicles-only`, `--slides-only`, `--effects-only`, `--sounds-only`) | `SIMPLE_PROCEDURES.md` § 26; `CONVERT_OARS.md` § 11 |
 | get back the objects high up or around a region already converted (`--missing-objects`) | `SIMPLE_PROCEDURES.md` § 26; `CONVERT_OARS.md` § 11 |
 | list the scripts of my OARs, working or not (`scripts_oar.py`) | `SIMPLE_PROCEDURES.md` § 27; `CONVERT_OARS.md` § 12 |
 | link several regions with a world map | `MANUAL.md` § 9; `PROCEDURES.md` § 7; `SIMPLE_PROCEDURES.md` § 4 |
