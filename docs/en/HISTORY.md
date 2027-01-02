@@ -846,6 +846,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 01/01/2027 |            | 1.17.34 | Batch 1.17.34: day imposed on everyone, touched window in front of the others, slow radio announced |
 | 01/01/2027 |            | 1.17.35 | Batch 1.17.35: DJ demonstration mode, radio that starts without waiting for the picture, one button per music and per screen, three tracks in the concert hall |
 | 01/01/2027 |            | 1.17.36 | Batch 1.17.36: the live is heard by everyone in the zone, clearer DJ window, radius of the calm areas where the water is flat |
+| 02/01/2027 |            | 1.17.37 | Batch 1.17.37: "he" in the English texts, sea test, GitHub actions |
 
 ## Useful commands
 

@@ -82,7 +82,7 @@ To start
        http://localhost:8000/carte.html    the map of your hall (a presentation page: name, thumbnail)
        (map: replace site/vignette.jpg - square, 320 x 320 pixels - and change the displayed name in site/regions.json; see readme.html, section 10)
      THE SHOW: P key to walk in, DJ button at the bottom of the page, then Play next to a scene (start with scene 1).
-     It works without a presence server: each one then plays it for themselves only. Sharing it with all the visitors, changing it: readme.html, section 11.4.
+     It works without a presence server: each one then plays it for himself only. Sharing it with all the visitors, changing it: readme.html, section 11.4.
   3. In the hall, five large pictures (images from site/medias/) and a DJ console (site/console_dj.glb) are placed on the stage.
      No panel opens the help (aide.html): readme.html, section 8, explains how to add one or move a picture;
      section 11 explains how to change the pictures (names), the DJ console and the radios (streams, covers in site/radios/).

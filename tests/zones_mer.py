@@ -53,7 +53,7 @@ async def main():
         mer = lambda v, k: bouton(v, k, "#zdForm")
         async def champ(v, k, w): r = await v.ev(CH, [k, w]); await v.pg.wait_for_timeout(200); return r
         cfg = lambda v, k: v.ev("k => window.__v.cfg[k]", k)
-        async def eau(v, x, z): y = await v.ev("window.__v.scene.children.find(o => o.userData.isSea).position.y"); q = await v.ev(PIXEL, [x, y, z]); print("   ", x, y, z, q) if os.environ.get("VOIR") else None; return q[2] > q[0] + 60
+        async def eau(v, x, z): y = await v.ev("window.__v.scene.children.find(o => o.userData.isSea).position.y"); q = await v.ev("(P => { const c = window.__v.camera, a = c.position.clone(), b = c.quaternion.clone(); c.position.set(P[0], P[1] + 6, P[2] + 4); c.lookAt(...P); const r = " + PIXEL + "(P); c.position.copy(a); c.quaternion.copy(b); c.updateMatrixWorld(true); return r; })", [x, y, z]); print("   ", x, y, z, q) if os.environ.get("VOIR") else None; return q[2] > q[0] + 60
         lit = lambda v, d: v.ev(LISTE, d)
         save = "document.querySelector('#movePad [data-act=save]')"
         try:

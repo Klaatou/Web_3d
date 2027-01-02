@@ -6,15 +6,20 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 02/01/2027: 1.17.37 - English texts and tests
+- **English texts**: "he" instead of "they" for a single person, in the texts of 1.17.14 to 1.17.36 (page, manual, DJ tutorial, `salle-concert` package).
+- **`tests/zones_mer.py`**: the hole in the animated sea is now looked at from above. Seen from the water level, the software renderer of the test browser drew it wrong; the page does not change.
+- **Automatic tests on GitHub**: `checkout`, `setup-python` and `upload-artifact` in version 7, `cache` in version 6 (end of the Node.js 20 warning).
+
 ### 01/01/2027: 1.17.36 - A live heard by everyone, really calm areas
-- Reported by Klaatou. **DJ's live**: a visitor who had ticked the radio or the videos did not hear it, that choice unticking the music. A visitor with both boxes ticked, but whose radio was playing, could miss it too: the list of the live was not read yet. The live now goes to everyone in the zone, except who unticked Music themselves, or chose another source during that live.
-- **The DJ hears what they start**: live, waiting list, screen with sound, from their buttons or a scene.
+- Reported by Klaatou. **DJ's live**: a visitor who had ticked the radio or the videos did not hear it, that choice unticking the music. A visitor with both boxes ticked, but whose radio was playing, could miss it too: the list of the live was not read yet. The live now goes to everyone in the zone, except a visitor who unticked Music himself, or chose another source during that live.
+- **The DJ hears what he starts**: live, waiting list, screen with sound, from his buttons or a scene.
 - **DJ window**: the name of the zone only once, then "Live: running" and "Waiting list: stopped". Concert hall: the zone is called "Musique de la salle" (music of the hall).
 - **Calm areas**: the Sea window showed the radius where the waves still have half their height. It shows the one where the water is flat, and the fade extends around it. An added area is flat over 30 m (about 6 m before). The files and the regions already set do not change.
 - Tests: `tests/live_entendu.py` (new), `tests/zones_mer.py`. **Not tried**: Windows, Edge, real radios.
 
 ### 01/01/2027: 1.17.35 - Demonstration DJ, radio without waiting
-- Asked by Klaatou. **Demonstration mode**: `djDemo` key and `--dj-demo SALON` option of the presence server. One visitor at a time takes the DJ window and everyone sees their effects, without moderation, microphones or objects. Replaces `djSolo` (1.17.33).
+- Asked by Klaatou. **Demonstration mode**: `djDemo` key and `--dj-demo SALON` option of the presence server. One visitor at a time takes the DJ window and everyone sees his effects, without moderation, microphones or objects. Replaces `djSolo` (1.17.33).
 - **Radio**: on a heavy page, the sound came very late. Cause: the browser moved the stream one step per frame, and about eight were needed. Measured here at 0.8 frames per second: 10 s before, 20 ms after, with a local stream.
 - **DJ window**: a single button per waiting music and per screen, depending on the state; for a live, Start, then Pause or Resume, and Stop. An empty title removed.
 - **Windows**: Settings, Quality, Display and the panels docked at the bottom left each go in front of the others when touched; they used to rise together, Settings always in front.
@@ -31,7 +36,7 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ### 01/01/2027: 1.17.33 - The show in the concert hall
 - Asked by Klaatou. **`salle-concert` package**: giant screen, twelve spotlights, waiting music and ten scenes to play in the DJ window. The welcome text invites visitors to try them. Video and music made for the package (CC0).
-- **`djSolo` key**: each visitor tries the DJ window for themselves only, without a key or a presence server. The creator of a page without a server has the same commands.
+- **`djSolo` key**: each visitor tries the DJ window for himself only, without a key or a presence server. The creator of a page without a server has the same commands.
 - **Fixed**, reported by Klaatou: a radio cut by a scene stayed silent without saying so when a stream was chosen, and could silence the music started by the DJ. A list the DJ has not started no longer silences the radio.
 - Renaming the concert hall also renames its scenes.
 - Tests: `tests/dj_seul.py` (new), `tests/paquets.py`. **Not tried**: Windows, Edge, macOS, real radios.

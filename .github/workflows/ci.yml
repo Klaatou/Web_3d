@@ -26,14 +26,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: Dependances
         run: pip install websockets pillow
       - name: Cache de three.js
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .cache
           key: three-0.160.0
@@ -57,8 +57,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: Dependances
@@ -67,7 +67,7 @@ jobs:
           python -m playwright install --with-deps chromium
           sudo apt-get install -y ffmpeg
       - name: Cache de three.js
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .cache
           key: three-0.160.0
@@ -77,7 +77,7 @@ jobs:
         run: python tests/tout.py --sauf "^gui$" --delai 600
       - name: Journaux
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tests_logs
           path: tests_logs/

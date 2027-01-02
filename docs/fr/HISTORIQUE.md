@@ -846,6 +846,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 01/01/2027 |            | 1.17.34 | Lot 1.17.34 : jour imposé à tous, fenêtre touchée devant les autres, radio lente annoncée |
 | 01/01/2027 |            | 1.17.35 | Lot 1.17.35 : mode démonstration du DJ, radio qui part sans attendre l'image, un bouton par musique et par écran, trois morceaux dans la salle de concert |
 | 01/01/2027 |            | 1.17.36 | Lot 1.17.36 : le live s'entend chez tous ceux de la zone, fenêtre DJ plus claire, rayon des zones calmes là où l'eau est plate |
+| 02/01/2027 |            | 1.17.37 | Lot 1.17.37 : « he » dans les textes anglais, essai de la mer, actions GitHub |
 
 ## Commandes utiles
 

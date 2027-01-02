@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 02/01/2027 : 1.17.37 - Textes anglais et tests
+- **Textes anglais** : « he » à la place de « they » pour une seule personne, dans les textes des lots 1.17.14 à 1.17.36 (page, manuel, tutoriel du DJ, paquet `salle-concert`).
+- **`tests/zones_mer.py`** : le trou de la mer animée est maintenant regardé d'en haut. Vu au ras de l'eau, le moteur logiciel du navigateur d'essai le dessinait mal ; la page ne change pas.
+- **Tests automatiques de GitHub** : `checkout`, `setup-python` et `upload-artifact` en version 7, `cache` en version 6 (fin de l'avertissement Node.js 20).
+
 ### 01/01/2027 : 1.17.36 - Un live entendu de tous, zones calmes vraiment calmes
 - Signalé par Klaatou. **Live du DJ** : un visiteur qui avait coché la radio ou les vidéos ne l'entendait pas, ce choix décochant la musique. Un visiteur avec les deux cases, mais dont la radio jouait, pouvait ne pas l'entendre non plus : la liste du live n'était pas encore lue. Le live passe maintenant chez tous ceux de la zone, sauf qui a décoché Musique lui-même, ou choisi une autre source pendant ce live.
 - **Le DJ entend ce qu'il lance** : live, attente, écran à son, depuis ses boutons ou une scène.
