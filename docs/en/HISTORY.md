@@ -850,6 +850,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 02/01/2027 |            | 1.17.38 | Batch 1.17.38: music answer of the assistant, GitHub test suite in four parts |
 | 02/01/2027 |            | 1.17.39 | Batch 1.17.39: pose balls, dancing without an orb, map of the assistant displayed, link to the 3D resources |
 | 02/01/2027 |            | 1.17.40 | Batch 1.17.40: sounds of the players without a timer, `--sounds-only` |
+| 02/01/2027 |            | 1.17.41 | Batch 1.17.41: bubble of the objects in front of the windows, tests brought up to date |
 
 ## Useful commands
 

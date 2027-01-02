@@ -850,6 +850,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 02/01/2027 |            | 1.17.38 | Lot 1.17.38 : réponse de l'assistant sur la musique, suite de tests GitHub en quatre parts |
 | 02/01/2027 |            | 1.17.39 | Lot 1.17.39 : boules de pose, danser sans orbe, carte de l'assistant affichée, lien vers les ressources 3D |
 | 02/01/2027 |            | 1.17.40 | Lot 1.17.40 : sons des lecteurs sans minuterie, `--sounds-only` |
+| 02/01/2027 |            | 1.17.41 | Lot 1.17.41 : bulle des objets devant les fenêtres, tests remis à niveau |
 
 ## Commandes utiles
 

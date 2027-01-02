@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 02/01/2027 : 1.17.41 - Bulle des objets, tests
+- **Bulle d'un objet** : elle passe de nouveau devant le chat et les fenêtres, qui couvraient ses boutons depuis la 1.17.34.
+- **Tests** : `compress`, `v31` et `v52` mis au niveau de la page (fichiers facultatifs récents, curseur des vagues) ; `danse`, `menu_barre`, `zones_balayage` et `projecteurs_direct` ne dépendent plus de la vitesse de la machine.
+
 ### 02/01/2027 : 1.17.40 - Sons des lecteurs sans minuterie
 - **Conversion des OAR** : les scripts qui enchaînent leurs sons avec des pauses, sans minuterie (`.SoundPlayer CyberGlo` : oiseaux, océan, cascades, tourterelles, eau), donnent maintenant des sons d'ambiance, dans l'ordre du script. Avant, ces objets étaient muets.
 - **`oars2site.py --sounds-only`** et **`oar2glb.py --sounds-only`** : relisent seulement les sons, sans reconvertir. Les sons qui manquent sont ajoutés à `NOM.zones.json` ; rien n'est retiré ni remplacé.

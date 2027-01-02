@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 02/01/2027: 1.17.41 - Bubble of the objects, tests
+- **Bubble of an object**: it is in front of the chat and the windows again; they had covered its buttons since 1.17.34.
+- **Tests**: `compress`, `v31` and `v52` brought up to date with the page (recent optional files, wave slider); `danse`, `menu_barre`, `zones_balayage` and `projecteurs_direct` no longer depend on the speed of the machine.
+
 ### 02/01/2027: 1.17.40 - Sounds of the players without a timer
 - **Conversion of the OARs**: the scripts that chain their sounds with pauses, without a timer (`.SoundPlayer CyberGlo`: birds, ocean, waterfalls, doves, water), now give ambient sounds, in the order of the script. Before, these objects were silent.
 - **`oars2site.py --sounds-only`** and **`oar2glb.py --sounds-only`**: only read the sounds again, without converting. The missing sounds are added to `NOM.zones.json`; nothing is removed or replaced.

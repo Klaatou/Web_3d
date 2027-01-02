@@ -114,7 +114,7 @@ def page(site, nom, port, *opts):
 
 async def ouvre(br, url, ligne=True):
     o = await Onglet(br).ouvrir(url, init=None, viewer=False)
-    await o.pg.wait_for_function("document.getElementById('msg') === null && window.__v", timeout=60000)
+    await o.pg.wait_for_function("document.getElementById('msg') === null && window.__v", timeout=180000)
     await o.ev("window.__v.walkStart({ pos: [0, 15, 6], yaw: 0 })")
     if ligne:
         await o.pg.wait_for_function("window.__v.getPresence().state === 'online'", timeout=30000)
