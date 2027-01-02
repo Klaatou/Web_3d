@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 02/01/2027: 1.17.39 - Pose balls, dancing
+- **Sitting**: a pose ball above a seat no longer counts as a seat: the avatar sits on the armchair, not on the ball.
+- **Dancing**: long click on your own avatar, in third person, to dance without an orb, for all visitors. "Make people dance" now only appears on a radio or sound object; an object that already makes people dance keeps its settings.
+- **Assistant**: when the map, read again every ten minutes, has changed, its window shows the new numbers of regions, creators and descriptions.
+- **Settings**: under the choice of the avatar, a link to the guide of free 3D resources.
+
 ### 02/01/2027: 1.17.38 - Assistant and GitHub tests
 - **Assistant and Orbia**: for "add music in my region", the step-by-step procedure comes before the DJ tutorial again (line of `docs/fr/INDEX.md` and `docs/en/INDEX.md` reworded; it had slipped since 1.17.33).
 - **Automatic tests on GitHub**: the whole suite is shared between four parts run together; it went over 1 h 30 and was cut before the end.

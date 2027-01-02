@@ -2004,6 +2004,7 @@ if (C.panel !== false) {
       {   // 1.16.69 : cinquieme vignette : l'avatar personnel, et sa fenetre
         const b = mk('button', { type: 'button', id: 'visAvMine' }), im = mk('img', { width: 72, height: 90, alt: '' }), cp = mk('span'); b.style.cssText = bt[0].b.style.cssText; im.style.display = 'block'; b.append(im, cp); row.append(b); bt.push({ b, im, cp });
         const o = mk('button', { type: 'button', id: 'visAvFile', textContent: tr('page.av.btn') }); tipq(o, tr('page.av.tip')); Z.av.append(o);
+        { const d = mk('div'), l = mk('a', { id: 'visAvRes', href: glbUrl(), target: '_blank', rel: 'noopener', textContent: tr('page.av.res') }); d.style.cssText = 'font-size:11px;margin:3px 0'; d.append(l); Z.av.append(d); }   // 1.17.39
         b.onclick = () => { if (MONAV.f) MONAV.mettre(true); else ouvre(); }; o.onclick = () => ouvre();
         { const w = mk('div'); w.append(hL, hB); Z.av.append(w); }
         MONAV.change = () => { b.hidden = !MONAV.f; b.style.display = MONAV.f ? 'flex' : 'none'; im.hidden = !(MONAV.f && MONAV.f.img); if (!im.hidden) im.src = MONAV.f.img; mark(); };
@@ -3302,6 +3303,13 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
   if (DANSES) viewer.onGuide = () => danseFic('orbia.glb').then(r => r.arrayBuffer());   // 1.17.5
   if (DANSES) { viewer.onDanses = () => danseFic('dances.json').then(r => r.json());
     viewer.onDanse = id => { if (!id) { toast(tr('page.danse.stop')); return; } viewer.danses().then(L => { const x = L.find(e => e[0] === id); toast(x ? tr('page.danse.on', danseNom(id, x[1])) : tr('page.danse.none')); }); };
+    // 1.17.39 : clic long sur son avatar : danser sans orbe ; la meme danse une seconde fois l'arrete
+    const moi = () => {
+      const c = regCorps(tr('page.pick.dan.set')), t = document.createElement('div'), r = document.createElement('div'); t.textContent = tr('page.danse.moi'); r.className = 'pickActs'; c.append(t, r);
+      viewer.danses().then(L => { if (!r.isConnected) return; if (!L.length) { t.textContent = tr('page.danse.none'); return; } const en = viewer.danceInfo().moi.replace(/^moi:/, '');
+        for (const [id, noms] of L) { const b = document.createElement('button'); b.type = 'button'; b.dataset.act = 'moi:' + id; b.textContent = (id === en ? '\u25cf ' : '') + danseNom(id, noms); if (id === en) b.setAttribute('aria-pressed', 'true'); b.onmousedown = e => e.preventDefault(); b.onclick = e => { e.stopPropagation(); viewer.danceMoi(id); moi(); }; r.appendChild(b); } });
+    };
+    viewer.onMoi = moi;
     const ob = document.getElementById('orbeBtn'), dw = document.getElementById('djBtn'), oMaj = () => { ob.hidden = document.getElementById('grabBtn').hidden || !viewer.danceAllowed || !!(dw && !dw.hidden); const k = viewer.orbes > 0 ? 'page.danse.btn.off' : 'page.danse.btn'; if (ob.textContent !== tr(k)) ob.textContent = tr(k); };   // 1.16.81 : dans la fenetre DJ ; ici seulement si elle n'est pas offerte (page sans serveur de presence)
     setInterval(oMaj, 1000); { const ow = viewer.onWalk; viewer.onWalk = on2 => { if (ow) ow(on2); oMaj(); }; }   // 1.16.79 : createur, ou DJ des qu'il est designe
     ob.onmousedown = e => e.preventDefault();

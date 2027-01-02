@@ -59,6 +59,7 @@ if (typeof window !== 'undefined' && !window.__web3dDiag) {
 }
 // v40 : manuel complet sur GitHub, dans la langue de la page (français, sinon anglais)
 const manualUrl = () => 'https://github.com/Klaatou/Web_3d/blob/main/docs/' + (LANG === 'fr' ? 'fr/MANUEL.md' : 'en/MANUAL.md');
+const glbUrl = () => 'https://github.com/Klaatou/Web_3d/blob/main/docs/' + (LANG === 'fr' ? 'fr/RESSOURCES_GLB.md' : 'en/GLB_RESOURCES.md');   // 1.17.39 : ou trouver des avatars et des objets
 // nom du moteur de rendu WebGL (carte graphique, ou moteur logiciel)
 function gpuName(r) {
   let gpu = '?';
@@ -2375,7 +2376,7 @@ function createViewer(container, cfg0, loader) {
   let downPos = null, lastClick = { t: 0, x: 0, y: 0 };
   // 1.15.272 : porte : le clic simple l'ouvre ou la ferme, le clic long (DOOR_LONG ms sans bouger) ouvre la bulle habituelle (Prendre, Effacer...). La minuterie, et non le relachement,
   // ouvre la bulle : au doigt, un appui long ne donne pas toujours de clic. Le clic qui suit est avale.
-  const DOOR_LONG = 500; let doorPress = null, doorSwallow = 0, onHold = null, onMark = null;   // 1.16.47 : onHold(x, y) : repere affiche sous le pointeur ; onMark(repere, x, y) : son menu
+  const DOOR_LONG = 500; let doorPress = null, doorSwallow = 0, onHold = null, onMark = null, onMoi = null;   // 1.16.47 : onHold(x, y) : repere affiche sous le pointeur ; onMark(repere, x, y) : son menu
   const doorPressOff = () => { if (doorPress) { clearTimeout(doorPress.tm); doorPress = null; } };
   const doorNdc = e => { if (document.pointerLockElement === dom) return [0, 0]; const r = dom.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1]; };
   dom.addEventListener('pointerdown', e => {
@@ -2388,6 +2389,9 @@ function createViewer(container, cfg0, loader) {
     }
     if (ajSiege() && walking && !linkLock && !e.altKey && !e.shiftKey && !(e.pointerType === 'mouse' && e.button !== 0)) {   // 1.16.46 : clic long sur son avatar assis ou au volant : le pave de sa place
       const p = doorNdc(e); if (ajClic(p[0], p[1])) { doorPress = { x: e.clientX, y: e.clientY, tm: setTimeout(() => { doorPress = null; if (!ajSiege()) return; doorSwallow = performance.now() + 3000; AJ.open = true; if (onPick) onPick(null, 0, 0); }, DOOR_LONG) }; return; }
+    }
+    if (onMoi && !linkLock && !e.altKey && !e.shiftKey && !ADD && !(e.pointerType === 'mouse' && e.button !== 0) && document.pointerLockElement !== dom) {   // 1.17.39 : clic long sur son avatar debout : ses danses
+      const p = doorNdc(e); if (moiClic(p[0], p[1]) && !(clicNb() && clicAt(p[0], p[1]))) { doorPress = { x: e.clientX, y: e.clientY, tm: setTimeout(() => { doorPress = null; doorSwallow = performance.now() + 3000; if (onPick) onPick(null, 0, 0); onMoi(); }, 700) }; return; }
     }
     if (!clicNb() || !walking || linkLock || e.altKey || e.shiftKey || ADD || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const locked = document.pointerLockElement === dom, x = e.clientX, y = e.clientY, p = doorNdc(e);
@@ -6405,8 +6409,9 @@ function createViewer(container, cfg0, loader) {
   // 1.16.77 : objets qui font danser, choisis par le createur (l'orbe de danse, ou n'importe quel objet). DAN : reference -> { d : danse }. Partage par le message objdance, garde par le serveur, ecrit dans
   // extras.danse par les exports, comme PIL. Un clic d'un visiteur le fait danser (message dance, avec la reference de l'objet) ; un autre clic, ou un pas, l'arrete. Changer la danse de l'objet change celle de tous
   // ses danseurs. Les mouvements (avatars/dances.json, memes nombres que AV_FEM) ne sont demandes au site qu'a la premiere danse.
-  const DAN = new Map(), DAN_FILE = new Map(), DAN_OFF = new Set(); let DAN_UI = null, danMoi = '', danP = null, danLib = null, danCh = null, danT = 0, danTimer = 0, onDanses = null, onDanse = null;
-  const danOk = v => (v && typeof v === 'object' && typeof v.d === 'string' && /^[\w-]{1,24}$/.test(v.d) ? { d: v.d } : null), danRef = r => (typeof r === 'string' && r && r.length <= 300 ? r : ''), danDe = r => { const c = r ? DAN.get(r) : null; return c ? c.d : ''; };
+  // 1.17.39 : danser sans objet (clic long sur son avatar) : la reference est moi:DANSE ; le serveur la relaie comme celle d'un objet
+  const DAN_MOI = 'moi:', DAN = new Map(), DAN_FILE = new Map(), DAN_OFF = new Set(); let DAN_UI = null, danMoi = '', danP = null, danLib = null, danCh = null, danT = 0, danTimer = 0, onDanses = null, onDanse = null;
+  const danOk = v => (v && typeof v === 'object' && typeof v.d === 'string' && /^[\w-]{1,24}$/.test(v.d) ? { d: v.d } : null), danRef = r => (typeof r === 'string' && r && r.length <= 300 ? r : ''), danDe = r => { if (r && r.startsWith(DAN_MOI)) return danOk({ d: r.slice(DAN_MOI.length) }) ? r.slice(DAN_MOI.length) : ''; const c = r ? DAN.get(r) : null; return c ? c.d : ''; };
   const danHeure = () => { const t = syNow(); return t === null ? Date.now() / 1000 : t; };
   function danCharge() {
     if (danCh) return danCh; if (!onDanses) return Promise.resolve(null);
@@ -6435,7 +6440,7 @@ function createViewer(container, cfg0, loader) {
     if (danMoi === ref) { danStop(); return; } if (W.seat) seatOff(true); if (W.fly) toggleFly();
     danMoi = ref; danP = W.pos.clone(); danCharge(); if (W.view === 'fps') setView('tps'); danEnvoi(); dirty = true; if (onDanse) onDanse(danDe(ref));
   }
-  function danTick() { if (danMoi && (!walking || !DAN.has(danMoi) || DELETED.has(danMoi) || W.seat || W.fly || DRIVE.on || Math.hypot(W.pos.x - danP.x, W.pos.z - danP.z) > 0.3)) danStop(); }
+  function danTick() { if (danMoi && (!walking || !(DAN.has(danMoi) || danMoi.startsWith(DAN_MOI)) || DELETED.has(danMoi) || W.seat || W.fly || DRIVE.on || Math.hypot(W.pos.x - danP.x, W.pos.z - danP.z) > 0.3)) danStop(); }
   function danCible(o) { if (!DAN.size) return ''; const t = pilTop(o), r = t && objRef(t); return r && DAN.has(r) ? r : ''; }
   // 1.16.79 : le DJ designe pose l'orbe et choisit la danse des objets qui font deja danser ; meme si les objets ne sont pas modifiables, il deplace et efface une orbe importee
   // 1.16.82 : les orbes posees par le bouton (import_orbe_...) : un second clic les efface toutes ; effacees, elles ne laissent rien dans « Modifies » ni sur le serveur
@@ -6443,7 +6448,18 @@ function createViewer(container, cfg0, loader) {
   function orbeRetire() { if (!danDroit()) return 0; const L = orbesLa(); for (const r of L) { const n = objFind(r); if (n) deleteNode(n); else { objDelApply(r, true); objDelSend(r, true); } } modsChanged(); return L.length; }
   const danDj = () => cfg.danseSeul === true || (V.djId !== 0 && V.djId === P.id),   /* 1.16.85 : danseSeul : page autonome sans serveur de presence */
     danDroit = () => isCreator162() || danDj(), danOrbe = n => { if (!danDj() || !n) return false; const r = objRef(n); return !!r && /^(import:)?import_/.test(r) && DAN.has(r);   /* 1.16.82 : en tuiles, la reference commence par import: ; le DJ n'y deplacait pas son orbe */ };
-  function danState(n, g) { if (!danDroit() || !n || g.length > 1 || FINE || pilTop(n) !== n) return null; const ref = objRef(n); return ref && (isCreator162() || DAN.has(ref)) ? { on: DAN.has(ref), d: danDe(ref), ui: DAN_UI === n, off: isCreator162(), orbe: danOrbe(n) } : null; }
+  // 1.17.39 : « Faire danser » seulement sur un objet radio ou son (une zone radio ou musique, ou un son de l'OAR, a sa place) ; un objet qui fait deja danser garde ses reglages
+  function danSon(n) {
+    const b = nodeBox(n, new THREE.Box3()); if (b.isEmpty() || Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) > 6) return false; b.expandByScalar(0.3);
+    return zones.some(z => (z.type === 'cast' || z.type === 'audio') && !sonSup(z) && b.containsPoint(carryW.set(z.x, z.y, z.z)));
+  }
+  // l'avatar du visiteur, debout, est-il sous le pointeur ?
+  function moiClic(nx, ny) {
+    if (!walking || zoneEditor || W.view === 'fps' || W.seat || W.fly || DRIVE.on || CARRY.node || !onDanses || !selfAv || !selfAv.visible) return false;
+    camera.updateMatrixWorld(true); tpV.set(nx, ny); tpRay.setFromCamera(tpV, camera); const h = tpRay.intersectObject(selfAv, true).find(x => x.object.isMesh && x.object.visible); if (!h) return false;
+    return !tpRay.intersectObjects(rayModels(), true).some(m => m.distance < h.distance - 0.05 && m.object.isMesh && visibleUp(m.object));
+  }
+  function danState(n, g) { if (!danDroit() || !n || g.length > 1 || FINE || pilTop(n) !== n) return null; const ref = objRef(n); return ref && (DAN.has(ref) || (isCreator162() && danSon(n))) ? { on: DAN.has(ref), d: danDe(ref), ui: DAN_UI === n, off: isCreator162(), orbe: danOrbe(n) } : null; }
   function danAct(n, act) {
     if (!danDroit() || pilTop(n) !== n) return false; const ref = objRef(n); if (!ref || !(isCreator162() || DAN.has(ref))) return false;
     if (act === 'dan') { DAN_UI = DAN_UI === n ? null : n; PIL_UI = PORTE_UI = null; danCharge(); return true; }
@@ -9225,17 +9241,28 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   // 40 cm sous p (de 1,3 m dessous a 30 cm dessus) ; sinon celle d'un autre objet (boule de pose au-dessus d'un canape), de 70 cm dessous a 20 cm dessus ; sinon p. Avant : 45 cm dessous au
   // plus, et jusqu'a 50 cm dessus : l'avatar restait en l'air, ou prenait le plateau de la table pour le banc.
   const SIT_RAY = new THREE.Raycaster();
+  // 1.17.39 : boule de pose : petite partie (50 cm au plus), a peu pres aussi large que haute ; rend sa boite (monde) ou null
+  function seatBoule(o) {
+    const ms = o.isMesh ? [o] : []; for (const c of o.children) if (c.isMesh && !(c.userData && c.userData.name)) ms.push(c); if (!ms.length) return null;
+    const inv = new THREE.Matrix4().copy(o.matrixWorld).invert(), m = new THREE.Matrix4(), b = new THREE.Box3(), w = new THREE.Box3(), x = new THREE.Box3(), O = mergeOrig();
+    for (const c of ms) { const g = (O && O.get(c)) || c.geometry; if (!g || !g.attributes || !g.attributes.position || !g.attributes.position.count) continue; if (!g.boundingBox) g.computeBoundingBox(); b.union(x.copy(g.boundingBox).applyMatrix4(m.multiplyMatrices(inv, c.matrixWorld))); w.union(x.copy(g.boundingBox).applyMatrix4(c.matrixWorld)); }
+    if (b.isEmpty()) return null; const s = b.getSize(new THREE.Vector3()), e = new THREE.Vector3().setFromMatrixScale(o.matrixWorld), t = [s.x * Math.abs(e.x), s.y * Math.abs(e.y), s.z * Math.abs(e.z)];
+    return Math.max(...t) <= 0.5 && Math.min(...t) >= 0.6 * Math.max(...t) ? w : null;
+  }
+  // une boule de pose n'est pas un siege : la surface sous elle passe devant, sauf le sol ou elle est posee (un petit tabouret)
   function seatHaut(top, p) {
-    let a = null, b = null; const but = p.y - 0.4;
+    let a = null, b = null, c = null, bl = null; const but = p.y - 0.4;
     SIT_RAY.set(new THREE.Vector3(p.x, p.y + 0.3, p.z), new THREE.Vector3(0, -1, 0)); SIT_RAY.near = 0; SIT_RAY.far = 1.6;
     for (const h of SIT_RAY.intersectObject(model, true)) {
       const o = h.object; if (!o.isMesh || !visibleUp(o) || !h.face || Math.abs(h.face.normal.clone().transformDirection(o.matrixWorld).y) < 0.5) continue;
       const m = Array.isArray(o.material) ? o.material[h.face.materialIndex] : o.material; if (m && m.transparent && m.opacity === 0) continue;
       const part = mergedPart(o, h.faceIndex), src = part ? part.node : o, y = h.point.y, lui = (isImportedNode(src) ? importedTop(src) : carryNodeOf(src)) === top;
-      if (lui) { if (a === null || Math.abs(y - but) < Math.abs(a - but)) a = y; }
+      if (lui) { const w = seatBoule(src); if (w) { if (c === null || Math.abs(y - but) < Math.abs(c - but)) { c = y; bl = w; } } else if (a === null || Math.abs(y - but) < Math.abs(a - but)) a = y; }
       else if (y > p.y - 0.7 && y < p.y + 0.2 && (b === null || Math.abs(y - but) < Math.abs(b - but))) b = y;
     }
-    return a !== null ? a : b !== null ? b : p.y;
+    const s = a !== null ? a : b;
+    if (c !== null) { const pieds = W.seat ? W.seat.back.p.y : W.pos.y; return s !== null && s < bl.max.y && s > p.y - 0.9 && (Math.abs(s - bl.min.y) > 0.05 || s > pieds + 0.2) && s > pieds + 0.12 ? s : c; }
+    return s !== null ? s : p.y;
   }
   // 1.16.18 : rien a la bonne hauteur sous la place du script, et la place est a cote de la partie qui la porte : si celle-ci a la taille d'un siege, l'avatar s'assoit dessus. Certains scripts
   // decalent la place pour rattraper leur animation, que la page ne joue pas : assis dans le comptoir, devant la balancoire du bar. Rend la place corrigee, ou null
@@ -9280,8 +9307,9 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       }
     });
     if (L.length) { L.sort((a, b) => !!a.tp - !!b.tp || a.taken - b.taken || a.p.distanceTo(pt) - b.p.distanceTo(pt)); return L[0]; }
-    const p = pt.clone();
-    if (PICK.up < 0.7) {   // clic sur le dossier ou un cote : une surface de l'objet juste devant ou juste derriere, la plus proche de 50 cm de haut
+    const p = pt.clone(), bo = seatBoule(PICK.src && PICK.src.parent ? PICK.src : n), bc = bo && bo.getCenter(new THREE.Vector3()), by = bo ? seatHaut(top, new THREE.Vector3(bc.x, bc.y + 0.25, bc.z)) : 0;   // 1.17.39 : boule sans place : le siege qui est dessous
+    if (bo && by < bo.max.y - 0.02 && Math.abs(by - bo.min.y) > 0.001) p.set(bc.x, by, bc.z);
+    else if (PICK.up < 0.7) {   // clic sur le dossier ou un cote : une surface de l'objet juste devant ou juste derriere, la plus proche de 50 cm de haut
       const dx = pt.x - camera.position.x, dz = pt.z - camera.position.z, l = Math.hypot(dx, dz) || 1, b = nodeBox(top, new THREE.Box3()).expandByScalar(0.02); let ok = null, e = 9;
       for (const d of [0.25, -0.25, 0.45, -0.45]) { const x = pt.x + dx / l * d, z = pt.z + dz / l * d, g = G.ground(x, z, pt.y + 0.4); if (g === null || g < b.min.y + 0.07 || (g > pt.y + 0.25 && g > W.pos.y + 0.65) || !b.containsPoint(carryW.set(x, g, z))) continue; const q = Math.abs(g - W.pos.y - 0.5) + Math.abs(d) * 0.2; if (q < e) { e = q; ok = [x, g, z]; } }
       if (!ok) return seatLibre(n, pt); p.set(ok[0], ok[1], ok[2]);
@@ -10889,7 +10917,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     get seated() { return !!W.seat; }, get adjusting() { return AJ.open && !!ajSiege(); }, set adjusting(v) { AJ.open = !!v && !!ajSiege(); }, get adjustFine() { return !!AJ.fin; }, set adjustFine(v) { AJ.fin = !!v; }, get adjustLie() { return AJ.l; }, set adjustLie(v) { if (ajSiege()) { AJ.l = !!v; ajGarde(); } },
     adjustStep: ajBouge, adjustTurn: ajTourne, adjustTilt: ajPenche, adjustReset: ajZero, adjustInfo: () => { const S = ajSiege(); return S ? { k: AJ.k, v: AJ.v.toArray(), a: AJ.a, l: AJ.l, i: ajInc(), yaw: ajYaw(), p: DRIVE.on ? DRIVE.sp.toArray() : W.pos.toArray() } : null; }, adjustKeep: pilGarde, adjustNoise: pilBruit, get motorOn() { return DRIVE.on && !!DRIVE.veh && !!CARRY.node && vehBruits(DRIVE.veh, CARRY.node).length > 0; }, get adjustVeh() { return DRIVE.on && isCreator162() && !!CARRY.node && pilTop(CARRY.node) === CARRY.node && !!vehOf(CARRY.node); }, reglageFin: () => { PORTE_UI = PIL_UI = DAN_UI = null; }, pilAxe, pilInfo: () => [...PIL].map(([ref, c]) => Object.assign({ ref }, c)), selfClick: ajClic, peerPoses: () => [...P.peers.values()].filter(q => q.g.visible).map(q => ({ id: q.id, sit: !!q.g.userData.sit, lie: !!q.g.userData.lie, inc: q.g.userData.inc || null, p: [q.tx, q.ty, q.tz], yaw: q.tyaw })),   // 1.16.10
     // 1.16.77 : danse
-    set onGuide(f) { onGuide = typeof f === 'function' ? f : null; }, set onDanses(f) { onDanses = typeof f === 'function' ? f : null; }, set onDanse(f) { onDanse = typeof f === 'function' ? f : null; }, danses: () => danCharge().then(L => (L ? [...L].map(([k, x]) => [k, x.names]) : [])), danceInfo: () => ({ objs: [...DAN].map(([r, c]) => [r, c.d]), moi: danMoi, peers: [...P.peers.values()].map(q => danDe(q.g.userData.danse)) }), danceStop: danStop, danceClic: danClic,
+    set onGuide(f) { onGuide = typeof f === 'function' ? f : null; }, set onDanses(f) { onDanses = typeof f === 'function' ? f : null; }, set onDanse(f) { onDanse = typeof f === 'function' ? f : null; }, danses: () => danCharge().then(L => (L ? [...L].map(([k, x]) => [k, x.names]) : [])), danceInfo: () => ({ objs: [...DAN].map(([r, c]) => [r, c.d]), moi: danMoi, peers: [...P.peers.values()].map(q => danDe(q.g.userData.danse)) }), danceStop: danStop, danceClic: danClic, danceMoi: d => { if (walking && danOk({ d })) danClic(DAN_MOI + d); }, set onMoi(f) { onMoi = typeof f === 'function' ? f : null; },
     // 1.16.74 : taille de mon avatar en centimetres (20 a 500, 175 par defaut), quelle que soit sa forme
     setMyCm(v) { v = cmOk(v); if (v === P.myCm) return; P.myCm = v; pushCm(); if (selfAv) avTaille(selfAv, v); if (walking) walkStep(0); dirty = true; },
     get myCm() { return P.myCm; }, peerCm: () => [...P.peers.values()].map(q => q.g.userData.cm),

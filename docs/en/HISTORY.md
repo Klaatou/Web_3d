@@ -848,6 +848,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 01/01/2027 |            | 1.17.36 | Batch 1.17.36: the live is heard by everyone in the zone, clearer DJ window, radius of the calm areas where the water is flat |
 | 02/01/2027 |            | 1.17.37 | Batch 1.17.37: "he" in the English texts, sea test, GitHub actions |
 | 02/01/2027 |            | 1.17.38 | Batch 1.17.38: music answer of the assistant, GitHub test suite in four parts |
+| 02/01/2027 |            | 1.17.39 | Batch 1.17.39: pose balls, dancing without an orb, map of the assistant displayed, link to the 3D resources |
 
 ## Useful commands
 

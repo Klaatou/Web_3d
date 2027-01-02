@@ -136,8 +136,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.17.28 (01/01/2027)"
-MARK = "80ffafc0"      # empreinte du fichier fabrique, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.17.39 (02/01/2027)"
+MARK = "1f8928a9"      # empreinte du fichier fabrique, inscrite par build.py ; reste telle quelle depuis tools/
 ICI = os.path.dirname(os.path.abspath(__file__))
 DEPOT = "https://github.com/Klaatou/Web_3d/blob/main/"
 BRUT = "https://raw.githubusercontent.com/Klaatou/Web_3d/main/"
@@ -1096,6 +1096,17 @@ class Carte:
         return "\n".join(out), liens
 
 
+def carte_ligne(c):
+    return _tr("py.assistant.carte").format(len(c.regions), len(c.createurs), sum(bool(x["fr"] or x["en"]) for x in c.regions))
+
+
+def carte_neuve(ia, c):
+    """1.17.39 : carte relue : la prendre, et dire ses nombres si elle a change (regions, categories, createurs ou descriptions)"""
+    if c.regions != ia.carte.regions:
+        dire(time.strftime("%H:%M  ") + carte_ligne(c))
+    ia.carte = c
+
+
 def lire_carte(adresse, sites):
     """Carte du dossier ou de l'adresse donnes, sinon du premier site de origins qui en a une ; None si elle est illisible"""
     def lire(base, nom):
@@ -1750,7 +1761,7 @@ def main():
     carte = lire_carte(r["map"], r["origins"])
     ia = Assistant(r, lire_docs(a.docs, garde), lire_scripts(r["scripts"]), carte)
     dire(_tr("py.assistant.lu").format(len(ia.docs["fr"].morceaux), len(ia.docs["en"].morceaux), len(ia.scripts.regions), sum(max(1, len(l[4])) for l in ia.scripts.lignes)))
-    dire(_tr("py.assistant.carte").format(len(carte.regions), len(carte.createurs), sum(bool(x["fr"] or x["en"]) for x in carte.regions)) if carte else _tr("py.assistant.carte_absente"))
+    dire(carte_ligne(carte) if carte else _tr("py.assistant.carte_absente"))
     if a.check:
         bons = 0
         for s in ia.services:
@@ -1788,7 +1799,7 @@ def main():
                     prochaine = time.time() + 600
                     c = lire_carte(r["map"], r["origins"])
                     if c:                             # illisible (fichier en cours de copie, site arrete) : garder la precedente
-                        ia.carte = c
+                        carte_neuve(ia, c)
                 if time.time() > prochain:
                     prochain = time.time() + 86400
                     d = lire_docs(a.docs, garde)

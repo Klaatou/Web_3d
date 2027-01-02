@@ -675,7 +675,7 @@ Plus aucune zone dans la page ? Une virgule ou un guillemet manque : remettre la
 
 ## 31. Danser, poser une orbe de danse
 
-**Je veux danser.** Cliquer sur une orbe de danse. Un pas, ou un autre clic, arrête.
+**Je veux danser.** Cliquer sur une orbe de danse. Un pas, ou un autre clic, arrête. Sans orbe : en 3e personne, clic long sur son propre avatar, puis choisir la danse.
 
 **Je veux poser une orbe.** Il faut être le créateur de la région (§ 20) ou le DJ désigné.
 
@@ -685,7 +685,7 @@ Plus aucune zone dans la page ? Une virgule ou un guillemet manque : remettre la
 4. **La garder** quand tout le monde est parti : **Menu**, **Modifiés**, case **Garder** (créateur).
 5. **La retirer** : le même bouton, devenu **Retirer l'orbe de danse**.
 
-**Un objet de la région peut aussi faire danser**, par exemple une piste ou une ancienne boule de danse : cliquer dessus, puis **Faire danser** (créateur).
+**Un objet radio ou son peut aussi faire danser** (un poste avec une zone radio ou musique) : cliquer dessus, puis **Faire danser** (créateur).
 
 Dans une page autonome sans serveur de présence, le visiteur est seul : il peut poser l'orbe lui-même. Détails : `MANUEL.md` § 7.69.
 

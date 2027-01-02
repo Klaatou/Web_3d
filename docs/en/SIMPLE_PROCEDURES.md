@@ -675,7 +675,7 @@ No zone left in the page? A comma or a quotation mark is missing: put the copy b
 
 ## 31. Dance, place a dance orb
 
-**I want to dance.** Click a dance orb. One step, or another click, stops.
+**I want to dance.** Click a dance orb. One step, or another click, stops. Without an orb: in third person, long click on your own avatar, then choose the dance.
 
 **I want to place an orb.** You must be the creator of the region (§ 20) or the appointed DJ.
 
@@ -685,7 +685,7 @@ No zone left in the page? A comma or a quotation mark is missing: put the copy b
 4. **Keep it** when everyone has left: **Menu**, **Modified**, **Keep** box (creator).
 5. **Remove it**: the same button, which has become **Remove the dance orb**.
 
-**An object of the region can also make people dance**, for example a dance floor or an old dance ball: click it, then **Make people dance** (creator).
+**A radio or sound object can also make people dance** (a radio set with a radio or music zone): click it, then **Make people dance** (creator).
 
 In a standalone page without a presence server, the visitor is alone: he can place the orb himself. Details: `MANUAL.md` § 7.69.
 

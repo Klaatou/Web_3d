@@ -391,6 +391,14 @@ try:
     r = dit("OpenSim est un logiciel libre qui permet de créer et d'héberger des mondes virtuels 3D, souvent utilisés pour des expériences sociales, éducatives ou de jeu. Il fonctionne sur le principe de l'hypergrid, un réseau de mondes interconnectés où les avatars peuvent se téléporter. C'est l'alternative open source à Second Life, offrant aux créateurs la liberté de personnaliser leurs environnements.\nSOURCES: GENERAL"); rapport(A.GENERALE["fr"] in r["answer"], "reponse vraiment generale : signalee", r)
     r = dit("En général, on vole avec Début.\nSOURCES: 0"); rapport(A.GENERALE["fr"] not in r["answer"], "« general » dans la phrase : pas signale", r)
     rapport(A.lire_carte(str(tmp / "absent"), []) is None and A.lire_carte("", ["https://ADRESSE_DU_SITE"]) is None and A.Carte().chercher("combien de régions ?", "fr") == ("", []), "pas de carte : rien, sans erreur")
+    # 1.17.39 : carte relue : ses nombres ne s'affichent que si elle a change
+    dits, vrai = [], A.dire; A.dire = dits.append; lue = lambda: A.lire_carte(str(site), ["https://site.example"]); g = type("G", (), {"carte": lue()})()
+    try:
+        A.carte_neuve(g, lue()); n0 = len(dits); texte = (site / "categories.json").read_text(encoding="utf-8"); j = json.loads(texte); k = next(iter(j["regions"])); j["regions"][k]["cat"] = ["Nouvelle"]
+        (site / "categories.json").write_text(json.dumps(j), encoding="utf-8"); c2 = lue(); A.carte_neuve(g, c2); A.carte_neuve(g, lue()); (site / "categories.json").write_text(texte, encoding="utf-8")
+    finally:
+        A.dire = vrai
+    rapport(n0 == 0 and len(dits) == 1 and "7" in dits[0] and g.carte.regions == c2.regions, "1.17.39 : carte changee : une ligne avec les nombres ; inchangee : rien", dits)
     (site / "categories.json").unlink(); s = A.lire_carte(str(site), ["https://site.example"]); rapport(s and "7 régions, 0 créateurs" in s.chercher("combien de régions ?", "fr")[0], "sans categories.json : les noms seulement")
 finally:
     pres.terminate(); pres.wait()

@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 02/01/2027 : 1.17.39 - Boules de pose, danse
+- **S'asseoir** : une boule de pose au-dessus d'un siège ne compte plus comme siège : l'avatar s'assoit sur le fauteuil, pas sur la boule.
+- **Danse** : clic long sur son propre avatar, en 3e personne, pour danser sans orbe, pour tous les visiteurs. « Faire danser » n'apparaît plus que sur un objet radio ou son ; un objet qui fait déjà danser garde ses réglages.
+- **Assistant** : quand la carte relue toutes les dix minutes a changé, sa fenêtre affiche les nouveaux nombres de régions, de créateurs et de descriptions.
+- **Réglages** : sous le choix de l'avatar, un lien vers le guide des ressources 3D gratuites.
+
 ### 02/01/2027 : 1.17.38 - Assistant et tests GitHub
 - **Assistant et Orbia** : à « ajouter de la musique dans ma région », la procédure pas à pas repasse devant le tutoriel du DJ (ligne de `docs/fr/INDEX.md` et `docs/en/INDEX.md` reformulée ; recul depuis la 1.17.33).
 - **Tests automatiques de GitHub** : la suite complète est partagée en quatre parts lancées ensemble ; elle dépassait 1 h 30 et était coupée avant la fin.
