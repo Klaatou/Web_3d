@@ -8,6 +8,7 @@
   python .\\tests\\tout.py --sauf REGEX      saute ceux dont le nom correspond
   python .\\tests\\tout.py --reprendre       ne relance pas les tests reussis lors du dernier passage (apres une correction)
   python .\\tests\\tout.py --arreter         s'arrete au premier echec
+  python .\\tests\\tout.py --part 1/4        ne lance qu'un test sur quatre (2/4, 3/4, 4/4 : les autres), pour partager la suite entre plusieurs machines
   python .\\tests\\tout.py --delai 600       limite par test, en secondes (defaut 1500)
 
 Un test est en ECHEC si : son code de retour n'est pas 0 ; ou il affiche une ligne « [ECHEC] » meme avec le code 0 ; ou il depasse le delai (DELAI).
@@ -83,7 +84,11 @@ def main():
     ap.add_argument("--reprendre", action="store_true", help="saute les tests reussis lors du dernier passage")
     ap.add_argument("--arreter", action="store_true", help="s'arrete au premier echec")
     ap.add_argument("--delai", type=int, default=1500, help="limite par test, en secondes (defaut 1500)")
+    ap.add_argument("--part", metavar="K/N", help="ne lance que la part K sur N (ex. : 1/4 = un test sur quatre)")
     a = ap.parse_args()
+    part = re.fullmatch(r"([1-9]\d*)/([1-9]\d*)", a.part or "1/1")
+    if not part or int(part.group(1)) > int(part.group(2)):
+        ap.error("--part attend K/N, avec K entre 1 et N (ex. : 1/4)")
     dossier = Path(a.dossier).resolve()
     logs = RACINE / "tests_logs"
     tests = sorted(p for p in dossier.glob("*.py") if p.stem not in AIDES)
@@ -93,6 +98,7 @@ def main():
     if a.sauf:
         rx = re.compile(a.sauf, re.IGNORECASE)
         tests = [p for p in tests if not rx.search(p.stem)]
+    tests = tests[int(part.group(1)) - 1::int(part.group(2))]
     precedents = {}
     fichier_prec = logs / "derniers.json"
     if a.reprendre and fichier_prec.exists():

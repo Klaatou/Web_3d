@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 02/01/2027 : 1.17.38 - Assistant et tests GitHub
+- **Assistant et Orbia** : à « ajouter de la musique dans ma région », la procédure pas à pas repasse devant le tutoriel du DJ (ligne de `docs/fr/INDEX.md` et `docs/en/INDEX.md` reformulée ; recul depuis la 1.17.33).
+- **Tests automatiques de GitHub** : la suite complète est partagée en quatre parts lancées ensemble ; elle dépassait 1 h 30 et était coupée avant la fin.
+- **`tests/tout.py`** : option `--part K/N`.
+
 ### 02/01/2027 : 1.17.37 - Textes anglais et tests
 - **Textes anglais** : « he » à la place de « they » pour une seule personne, dans les textes des lots 1.17.14 à 1.17.36 (page, manuel, tutoriel du DJ, paquet `salle-concert`).
 - **`tests/zones_mer.py`** : le trou de la mer animée est maintenant regardé d'en haut. Vu au ras de l'eau, le moteur logiciel du navigateur d'essai le dessinait mal ; la page ne change pas.

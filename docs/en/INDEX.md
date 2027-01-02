@@ -32,7 +32,7 @@ This page says **which document to read for what**. The French documents carry t
 | run a region as a DJ (quick start, commands, scenes, zone syntaxes, lists built with the scripts, control desk): tutorial for the DJ and creator's memo | `DJ_TUTORIAL.md` |
 | change live the color, the strength or the movement of a spotlight, for everyone | `DJ_TUTORIAL.md` § 3.1; `MANUAL.md` § 5.25 |
 | prepare a light show: group the spotlights, keep color, strength and sweep in a DJ scene | `SIMPLE_PROCEDURES.md` § 19; `DJ_TUTORIAL.md` § 5.6 |
-| add from the DJ window a spotlight, a music, a radio or a video screen | `DJ_TUTORIAL.md` § 3; `MANUAL.md` § 7.77 |
+| create from the DJ window a spotlight, a list of tracks, a radio or a video screen | `DJ_TUTORIAL.md` § 3; `MANUAL.md` § 7.77 |
 | light more than eight spotlights at a time, or fewer if the page is slow (`maxSpots` key, "Spotlights together") | `MANUAL.md` § 5.25; `REFERENCE_JSON.md` § 11.3 |
 | see the beams of the spotlights in the air, as with smoke, set them or turn them off (`beams` key) | `MANUAL.md` § 5.25; `DJ_TUTORIAL.md` § 5.5 |
 | set the night, the lighting and the beams of the region in the page ("Lights…") | `MANUAL.md` § 7.77 |

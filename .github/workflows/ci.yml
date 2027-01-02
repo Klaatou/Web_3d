@@ -1,6 +1,6 @@
 # Integration continue : verifie chaque push sur main et chaque demande de fusion.
 # Job "rapide" : build, dist/ a jour, tests sans navigateur (bloquant).
-# Job "navigateur" : toute la suite dans Chromium sans tete (bloquant depuis le lot 1.13.55).
+# Job "navigateur" : toute la suite dans Chromium sans tete (bloquant depuis le lot 1.13.55), en quatre parts lancees ensemble (1.17.38).
 name: CI
 
 on:
@@ -56,6 +56,10 @@ jobs:
   navigateur:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -74,11 +78,11 @@ jobs:
       - name: Build
         run: python build.py
       - name: Suite complete
-        run: python tests/tout.py --sauf "^gui$" --delai 600
+        run: python tests/tout.py --sauf "^gui$" --delai 600 --part ${{ matrix.part }}/4
       - name: Journaux
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: tests_logs
+          name: tests_logs_${{ matrix.part }}
           path: tests_logs/
           if-no-files-found: ignore

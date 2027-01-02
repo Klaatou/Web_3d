@@ -32,7 +32,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | animer une région en DJ (démarrage rapide, commandes, scènes, syntaxes de zones, listes avec les scripts, régie) : tutoriel pour le DJ et aide-mémoire du créateur | `TUTO_DJ.md` |
 | changer en direct la couleur, la force ou le mouvement d'un projecteur, pour tout le monde | `TUTO_DJ.md` § 3.1 ; `MANUEL.md` § 5.25 |
 | préparer un spectacle de lumières : grouper les projecteurs, garder couleur, force et balayage dans une scène du DJ | `PROCEDURES_SIMPLES.md` § 19 ; `TUTO_DJ.md` § 5.6 |
-| ajouter depuis la fenêtre DJ un projecteur, une musique, une radio ou un écran vidéo | `TUTO_DJ.md` § 3 ; `MANUEL.md` § 7.77 |
+| créer depuis la fenêtre DJ un projecteur, une liste de morceaux, une radio ou un écran vidéo | `TUTO_DJ.md` § 3 ; `MANUEL.md` § 7.77 |
 | allumer plus de huit projecteurs à la fois, ou moins si la page est lente (clé `maxSpots`, « Projecteurs ensemble ») | `MANUEL.md` § 5.25 ; `REFERENCE_JSON.md` § 11.3 |
 | voir les faisceaux des projecteurs dans l'air, comme avec de la fumée, les doser ou les couper (clé `beams`) | `MANUEL.md` § 5.25 ; `TUTO_DJ.md` § 5.5 |
 | régler la nuit, l'éclairage et les faisceaux de la région dans la page (« Lumières… ») | `MANUEL.md` § 7.77 |

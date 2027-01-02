@@ -71,7 +71,7 @@ Check: `python .\tests\readme_liens.py` verifies that every image and every rela
 The file `.github/workflows/ci.yml` runs on every push to `main`, on every pull request and on demand (Actions tab, "Run workflow"). Python 3.11; the `.cache` folder (three.js) is cached.
 
 - **`rapide` job** (blocking, 30 min at most, about 6 min in practice): `python build.py`, `tests/dist_a_jour.py` (fails if `dist\` is not up to date: the batch forgot the build or its commit), then every test that does not use `playwright`.
-- **`navigateur` job** (blocking since 1.13.55; about 40 min, 90 min at most): headless Chromium, ffmpeg, `tests/tout.py --sauf "^gui$" --delai 600`. The logs of `tests_logs\` are kept as the `tests_logs` attachment of the run: `resume.txt` lists the failures, then one log per test.
+- **`navigateur` job** (blocking since 1.13.55; four parts run together since 1.17.38, 90 min at most each): headless Chromium, ffmpeg, `tests/tout.py --sauf "^gui$" --delai 600 --part K/4`. The logs of `tests_logs\` are kept as the `tests_logs_K` attachment of the run: `resume.txt` lists the failures, then one log per test.
 - **Reading a run**: Actions tab, the run of the last push, then each job. A push every 40 minutes piles up runs; a new push cancels the run in progress (`concurrency` block of `ci.yml`, batch 1.13.44): the "Cancelled" status therefore comes from a later push or a manual cancellation. The "Node.js 20 is deprecated" warnings are harmless.
 - **A failure of the fast job**: run the same test at home (`python .\tests\NOM.py`); the most frequent cause is `dist\` not up to date (`python build.py`, then `git add -A`).
 - **What CI does not replace**: the tests of the family concerned, run before the commit (§ 4).

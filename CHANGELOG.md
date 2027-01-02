@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 02/01/2027: 1.17.38 - Assistant and GitHub tests
+- **Assistant and Orbia**: for "add music in my region", the step-by-step procedure comes before the DJ tutorial again (line of `docs/fr/INDEX.md` and `docs/en/INDEX.md` reworded; it had slipped since 1.17.33).
+- **Automatic tests on GitHub**: the whole suite is shared between four parts run together; it went over 1 h 30 and was cut before the end.
+- **`tests/tout.py`**: `--part K/N` option.
+
 ### 02/01/2027: 1.17.37 - English texts and tests
 - **English texts**: "he" instead of "they" for a single person, in the texts of 1.17.14 to 1.17.36 (page, manual, DJ tutorial, `salle-concert` package).
 - **`tests/zones_mer.py`**: the hole in the animated sea is now looked at from above. Seen from the water level, the software renderer of the test browser drew it wrong; the page does not change.
